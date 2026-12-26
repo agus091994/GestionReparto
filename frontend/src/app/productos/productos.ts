@@ -4,7 +4,7 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { mensajeError } from '../core/errores';
-import { Producto } from '../core/modelos';
+import { MiStock, Producto } from '../core/modelos';
 import { Sesion } from '../core/sesion';
 import { normalizar } from '../core/texto';
 import { ProductoDialogo } from './producto-dialogo';
@@ -23,6 +23,9 @@ import { ProductoDialogo } from './producto-dialogo';
       Buscar
       <input type="search" placeholder="Nombre o descripción" [(ngModel)]="buscar" />
     </label>
+    @if (miStock() && !miStock()?.patente) {
+      <p class="suave">No tenés un vehículo asignado: pedíselo al administrador para ver tu stock.</p>
+    }
     @if (error()) {
       <p class="aviso-error" role="alert">{{ error() }}</p>
     }
@@ -40,6 +43,9 @@ import { ProductoDialogo } from './producto-dialogo';
           <div class="datos">
             <strong>{{ p.nombre }}</strong>
             <span class="precio">{{ p.precio | currency: 'ARS' : 'symbol-narrow' }}</span>
+            @if (miStock()?.patente) {
+              <span [class.debe]="cantidad(p) <= 0">En tu vehículo: {{ cantidad(p) }}</span>
+            }
             @if (p.descripcion) {
               <span class="suave">{{ p.descripcion }}</span>
             }
@@ -74,6 +80,10 @@ export class Productos {
   protected readonly dialogo = viewChild(ProductoDialogo);
 
   private readonly productos = signal<Producto[]>([]);
+  protected readonly miStock = signal<MiStock | null>(null);
+  private readonly cantidades = computed(
+    () => new Map(this.miStock()?.items.map((i) => [i.productoId, i.cantidad])),
+  );
   protected readonly buscar = signal('');
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
@@ -84,13 +94,23 @@ export class Productos {
 
   constructor() {
     this.cargar();
+    if (!this.sesion.esAdmin()) {
+      this.http.get<MiStock>('/api/mi-vehiculo/stock').subscribe({
+        next: (s) => this.miStock.set(s),
+        error: (e) => this.error.set(mensajeError(e)),
+      });
+    }
+  }
+
+  protected cantidad(p: Producto): number {
+    return this.cantidades().get(p.id) ?? 0;
   }
 
   protected cargar(): void {
+    this.error.set('');
     this.http.get<Producto[]>('/api/productos').subscribe({
       next: (lista) => {
         this.productos.set(lista);
-        this.error.set('');
         this.cargando.set(false);
       },
       error: (e) => {

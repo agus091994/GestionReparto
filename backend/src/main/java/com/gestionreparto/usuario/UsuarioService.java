@@ -7,6 +7,7 @@ import com.gestionreparto.usuario.UsuarioDtos.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,14 +16,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class UsuarioService {
 
+    /** Cambió el rol, la contraseña o el estado: sus conexiones abiertas ya no son confiables. */
+    public record AccesoModificado(Long usuarioId) {
+    }
+
     private final UsuarioRepository usuarios;
     private final RefreshTokenRepository tokens;
     private final PasswordEncoder encoder;
+    private final ApplicationEventPublisher eventos;
 
-    public UsuarioService(UsuarioRepository usuarios, RefreshTokenRepository tokens, PasswordEncoder encoder) {
+    public UsuarioService(UsuarioRepository usuarios, RefreshTokenRepository tokens, PasswordEncoder encoder,
+                          ApplicationEventPublisher eventos) {
         this.usuarios = usuarios;
         this.tokens = tokens;
         this.encoder = encoder;
+        this.eventos = eventos;
     }
 
     @Transactional(readOnly = true)
@@ -54,6 +62,7 @@ public class UsuarioService {
             tokens.revocarTodos(id, Instant.now());
         }
         usuarios.flush();
+        eventos.publishEvent(new AccesoModificado(id));
         return UsuarioRespuesta.de(usuario);
     }
 
@@ -63,6 +72,7 @@ public class UsuarioService {
         }
         var usuario = buscar(id);
         usuario.setActivo(activo);
+        eventos.publishEvent(new AccesoModificado(id));
         if (!activo) {
             tokens.revocarTodos(id, Instant.now());
         }

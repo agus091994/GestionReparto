@@ -56,3 +56,40 @@ export interface CambioPrecio {
   usuario: string;
   fecha: string;
 }
+
+export interface Vehiculo {
+  id: number;
+  patente: string;
+  descripcion: string | null;
+  vendedorId: number | null;
+  vendedor: string | null;
+  activo: boolean;
+  unidades: number;
+  productosEnNegativo: number;
+}
+
+export interface StockProducto {
+  productoId: number;
+  producto: string;
+  cantidad: number;
+}
+
+export interface MiStock {
+  /** Null si el vendedor no tiene vehículo. */
+  patente: string | null;
+  items: StockProducto[];
+}
+
+export type TipoMovimiento = 'CARGA' | 'DESCARGA' | 'VENTA' | 'DEVOLUCION' | 'AJUSTE';
+
+export interface MovimientoStock {
+  id: number;
+  tipo: TipoMovimiento;
+  productoId: number;
+  producto: string;
+  cantidad: number;
+  stockResultante: number;
+  usuario: string;
+  motivo: string | null;
+  fecha: string;
+}

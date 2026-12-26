@@ -46,6 +46,18 @@ export const routes: Routes = [
         loadComponent: () => import('./productos/productos').then((m) => m.Productos),
       },
       {
+        path: 'vehiculos',
+        title: 'Vehículos',
+        canActivate: [conRol('ADMIN')],
+        loadComponent: () => import('./vehiculos/vehiculos').then((m) => m.Vehiculos),
+      },
+      {
+        path: 'vehiculos/:id',
+        title: 'Vehículo',
+        canActivate: [conRol('ADMIN')],
+        loadComponent: () => import('./vehiculos/vehiculo-ficha').then((m) => m.VehiculoFicha),
+      },
+      {
         path: 'usuarios',
         title: 'Usuarios',
         canActivate: [conRol('ADMIN')],

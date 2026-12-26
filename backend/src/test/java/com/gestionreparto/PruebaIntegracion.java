@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -23,7 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /** Base de los tests: app completa contra un PostgreSQL real y temporal. */
-@SpringBootTest(properties = {
+@SpringBootTest
+@TestPropertySource(properties = {
         "app.jwt.secreto=secreto-solo-para-tests-0123456789-abcdef",
         "app.sesion.cookie-segura=true", "app.admin.email=", "app.admin.password=",
         "app.archivos.carpeta=target/archivos-test"})

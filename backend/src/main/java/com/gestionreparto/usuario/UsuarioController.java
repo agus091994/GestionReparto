@@ -1,5 +1,6 @@
 package com.gestionreparto.usuario;
 
+import com.gestionreparto.comun.CambiarEstado;
 import com.gestionreparto.comun.seguridad.UsuarioActual;
 import com.gestionreparto.usuario.UsuarioDtos.*;
 import jakarta.validation.Valid;

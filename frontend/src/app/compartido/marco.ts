@@ -71,7 +71,12 @@ export class Marco {
     { ruta: '/', texto: 'Inicio' },
     { ruta: '/clientes', texto: this.sesion.esAdmin() ? 'Clientes' : 'Mis clientes' },
     { ruta: '/productos', texto: 'Productos' },
-    ...(this.sesion.esAdmin() ? [{ ruta: '/usuarios', texto: 'Usuarios' }] : []),
+    ...(this.sesion.esAdmin() 
+      ? [
+          { ruta: '/vehiculos', texto: 'Vehículos' },
+          { ruta: '/usuarios', texto: 'Usuarios' },
+        ]
+      : []),
   ]);
 
   protected salir(): void {

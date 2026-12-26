@@ -1,18 +1,15 @@
 package com.gestionreparto.auth;
 
+import com.gestionreparto.comun.Texto;
 import com.gestionreparto.comun.errores.NegocioException;
 import com.gestionreparto.comun.seguridad.JwtPropiedades;
 import com.gestionreparto.usuario.Usuario;
 import com.gestionreparto.usuario.UsuarioDtos.UsuarioRespuesta;
 import com.gestionreparto.usuario.UsuarioRepository;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.HexFormat;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -73,7 +70,7 @@ public class AuthService {
     @Transactional(noRollbackFor = NegocioException.class)
     public Sesion renovar(String refreshToken) {
         var ahora = Instant.now();
-        var token = refreshToken == null ? null : tokens.findByTokenHash(hash(refreshToken)).orElse(null);
+        var token = refreshToken == null ? null : tokens.findByTokenHash(Texto.sha256(refreshToken)).orElse(null);
         if (token == null || token.getRevocadoEn() != null || token.getVenceEn().isBefore(ahora)
                 || !token.getUsuario().isActivo()) {
             throw sesionVencida();
@@ -91,7 +88,7 @@ public class AuthService {
     @Transactional
     public void cerrar(String refreshToken) {
         if (refreshToken != null) {
-            tokens.findByTokenHash(hash(refreshToken)).ifPresent(t -> t.revocar(Instant.now()));
+            tokens.findByTokenHash(Texto.sha256(refreshToken)).ifPresent(t -> t.revocar(Instant.now()));
         }
     }
 
@@ -100,7 +97,7 @@ public class AuthService {
         var bytes = new byte[32];
         azar.nextBytes(bytes);
         var refresh = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        tokens.save(new RefreshToken(usuario, hash(refresh), ahora.plus(duracionSesion)));
+        tokens.save(new RefreshToken(usuario, Texto.sha256(refresh), ahora.plus(duracionSesion)));
 
         var claims = JwtClaimsSet.builder()
                 .subject(usuario.getId().toString())
@@ -114,14 +111,5 @@ public class AuthService {
 
     private static NegocioException sesionVencida() {
         return NegocioException.noAutenticado("Tu sesión venció. Volvé a ingresar");
-    }
-
-    static String hash(String token) {
-        try {
-            var digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

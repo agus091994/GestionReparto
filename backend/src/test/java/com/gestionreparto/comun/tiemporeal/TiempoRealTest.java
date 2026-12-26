@@ -1,0 +1,115 @@
+package com.gestionreparto.comun.tiemporeal;
+
+import com.gestionreparto.PruebaIntegracion;
+import com.gestionreparto.producto.Producto;
+import com.gestionreparto.producto.ProductoRepository;
+import com.gestionreparto.vehiculo.Vehiculo;
+import com.gestionreparto.vehiculo.VehiculoRepository;
+import java.lang.reflect.Type;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.messaging.simp.stomp.*;
+import org.springframework.web.socket.WebSocketHttpHeaders;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.messaging.WebSocketStompClient;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class TiempoRealTest extends PruebaIntegracion {
+
+    @Value("${local.server.port}") int puerto;
+    @Autowired VehiculoRepository vehiculos;
+    @Autowired ProductoRepository productos;
+
+    /** Registra mensajes recibidos y el corte de la conexión. */
+    private static class Oyente extends StompSessionHandlerAdapter {
+        final LinkedBlockingQueue<String> mensajes = new LinkedBlockingQueue<>();
+        final CompletableFuture<Void> cortada = new CompletableFuture<>();
+
+        @Override
+        public Type getPayloadType(StompHeaders headers) {
+            return byte[].class;
+        }
+
+        @Override
+        public void handleFrame(StompHeaders headers, Object payload) {
+            if (headers.getSubscription() != null) {
+                mensajes.add(new String((byte[]) payload, StandardCharsets.UTF_8));
+            }
+        }
+
+        @Override
+        public void handleException(StompSession session, StompCommand command, StompHeaders headers, byte[] payload,
+                                    Throwable e) {
+            throw new IllegalStateException(e);
+        }
+
+        @Override
+        public void handleTransportError(StompSession session, Throwable e) {
+            cortada.complete(null);
+        }
+    }
+
+    @Test
+    void elAdminRecibeElCambioDeStock() throws Exception {
+        var camion = vehiculos.save(new Vehiculo("AB123CD", null, vendedor));
+        var soda = productos.save(new Producto("Soda", null, BigDecimal.TEN));
+        var oyente = new Oyente();
+        var t = token(admin);
+        conectar(t, oyente).subscribe("/topic/admin/stock", oyente);
+        String mensaje = null;
+        // La suscripción se registra en segundo plano: se reintenta hasta recibir el aviso
+        for (int i = 0; i < 10 && mensaje == null; i++) {
+            mvc.perform(con(t, post("/api/vehiculos/" + camion.getId() + "/movimientos"),
+                            "{\"tipo\":\"CARGA\",\"items\":[{\"productoId\":%d,\"cantidad\":1}]}".formatted(soda.getId()))
+                            .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isOk());
+            mensaje = oyente.mensajes.poll(1, TimeUnit.SECONDS);
+        }
+        assertThat(mensaje).isEqualTo("{\"vehiculoId\":" + camion.getId() + "}");
+    }
+
+    @Test
+    void elVendedorNoPuedeEscucharCanalesDelAdmin() throws Exception {
+        for (var destino : new String[]{"/topic/admin/stock", "/topic/**", "/topic/admin", "/queue/x"}) {
+            var oyente = new Oyente();
+            conectar(token(vendedor), oyente).subscribe(destino, oyente);
+            oyente.cortada.get(5, TimeUnit.SECONDS);
+            assertThat(oyente.mensajes).isEmpty();
+        }
+    }
+
+    @Test
+    void sinTokenValidoNoConecta() {
+        assertThatThrownBy(() -> conectar("a.b.c", new Oyente())).isNotNull();
+    }
+
+    @Test
+    void desactivarAlUsuarioCortaSuConexion() throws Exception {
+        var oyente = new Oyente();
+        conectar(token(vendedor), oyente);
+        mvc.perform(con(token(admin), patch("/api/usuarios/" + vendedor.getId() + "/estado"), "{\"activo\":false}"))
+                .andExpect(status().isOk());
+        oyente.cortada.get(5, TimeUnit.SECONDS);
+    }
+
+    private StompSession conectar(String token, Oyente oyente) throws Exception {
+        var cliente = new WebSocketStompClient(new StandardWebSocketClient());
+        var headers = new StompHeaders();
+        headers.add("Authorization", "Bearer " + token);
+        return cliente.connectAsync("ws://localhost:" + puerto + "/ws", new WebSocketHttpHeaders(), headers, oyente)
+                .get(5, TimeUnit.SECONDS);
+    }
+}

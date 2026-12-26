@@ -25,9 +25,6 @@ public final class UsuarioDtos {
             @NotNull Rol rol) {
     }
 
-    public record CambiarEstado(@NotNull Boolean activo) {
-    }
-
     public record UsuarioRespuesta(Long id, String nombre, String email, Rol rol, boolean activo) {
         public static UsuarioRespuesta de(Usuario u) {
             return new UsuarioRespuesta(u.getId(), u.getNombre(), u.getEmail(), u.getRol(), u.isActivo());

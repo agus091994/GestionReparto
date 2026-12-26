@@ -21,9 +21,6 @@ public final class ProductoDtos {
     public record CambiarPrecio(@NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal precio) {
     }
 
-    public record CambiarEstado(@NotNull Boolean activo) {
-    }
-
     /** Las imágenes viajan como URL lista para usar, o null si el producto no tiene. */
     public record ProductoRespuesta(Long id, String nombre, String descripcion, BigDecimal precio, String imagen,
                                     String miniatura, boolean activo) {
