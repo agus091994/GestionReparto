@@ -40,7 +40,12 @@ import { Sesion } from '../core/sesion';
       background: var(--primario);
       color: #fff;
     }
-    nav { display: flex; flex: 1; gap: .25rem; overflow-x: auto; }
+    nav { display: flex; flex: 1; gap: .25rem; overflow-x: auto; white-space: nowrap; }
+    @media (max-width: 40rem) {
+      header { flex-wrap: wrap; justify-content: space-between; gap: 0; padding: 0 .25rem; }
+      strong { padding-left: .75rem; }
+      nav { order: 3; flex: 1 0 100%; }
+    }
     a, button {
       display: inline-flex;
       align-items: center;
@@ -64,6 +69,8 @@ export class Marco {
   protected readonly error = signal('');
   protected readonly enlaces = computed(() => [
     { ruta: '/', texto: 'Inicio' },
+    { ruta: '/clientes', texto: this.sesion.esAdmin() ? 'Clientes' : 'Mis clientes' },
+    { ruta: '/productos', texto: 'Productos' },
     ...(this.sesion.esAdmin() ? [{ ruta: '/usuarios', texto: 'Usuarios' }] : []),
   ]);
 

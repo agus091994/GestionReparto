@@ -1,0 +1,102 @@
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+
+import { MapaPunto } from '../compartido/mapa-punto';
+import { Saldo } from '../compartido/saldo';
+import { mensajeError } from '../core/errores';
+import { Cliente } from '../core/modelos';
+import { Sesion } from '../core/sesion';
+
+@Component({
+  selector: 'app-cliente-ficha',
+  imports: [RouterLink, Saldo, MapaPunto],
+  template: `
+    @if (error()) {
+      <p class="aviso-error" role="alert">{{ error() }}</p>
+    }
+    @if (cliente(); as c) {
+      <div class="cabecera">
+        <h1>{{ c.nombre }}</h1>
+        <div class="acciones">
+          @if (c.activo) {
+            <a class="boton" [routerLink]="['/clientes', c.id, 'editar']">Editar</a>
+            <button type="button" class="boton secundario" (click)="darDeBaja(c)">Dar de baja</button>
+          } @else {
+            <button type="button" class="boton" (click)="reactivar(c)">Reactivar</button>
+          }
+        </div>
+      </div>
+      @if (!c.activo) {
+        <p class="suave">Este cliente está dado de baja.</p>
+      }
+      <p class="saldo"><app-saldo [valor]="c.saldo" /></p>
+      <dl>
+        <dt>Teléfono</dt>
+        <dd><a [href]="'https://wa.me/' + c.telefono" target="_blank" rel="noopener">+{{ c.telefono }} (WhatsApp)</a></dd>
+        <dt>Dirección</dt>
+        <dd>{{ c.direccion }}</dd>
+        @if (sesion.esAdmin()) {
+          <dt>Vendedor</dt>
+          <dd>{{ c.vendedor }}</dd>
+        }
+        @if (c.notas) {
+          <dt>Notas</dt>
+          <dd class="notas">{{ c.notas }}</dd>
+        }
+      </dl>
+      @if (punto(); as p) {
+        <app-mapa-punto [punto]="p" />
+        <a [href]="'https://www.google.com/maps/search/?api=1&query=' + p.lat + ',' + p.lng" target="_blank" rel="noopener">
+          Abrir en Google Maps
+        </a>
+      }
+    } @else if (!error()) {
+      <p class="suave">Cargando…</p>
+    }
+  `,
+  styles: `
+    :host { display: grid; gap: 1.25rem; }
+    .saldo { font-size: 1.35rem; }
+    dl { display: grid; gap: .15rem; margin: 0; }
+    dt { color: var(--tinta-suave); }
+    dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
+    .notas { white-space: pre-line; }
+    a:not(.boton) { color: var(--primario); }
+  `,
+})
+export class ClienteFicha implements OnInit {
+  readonly id = input.required<string>();
+
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  protected readonly sesion = inject(Sesion);
+  protected readonly cliente = signal<Cliente | null>(null);
+  protected readonly error = signal('');
+  protected readonly punto = computed(() => {
+    const c = this.cliente();
+    return c?.latitud != null && c.longitud != null ? { lat: c.latitud, lng: c.longitud } : null;
+  });
+
+  ngOnInit(): void {
+    this.http.get<Cliente>(`/api/clientes/${this.id()}`).subscribe({
+      next: (c) => this.cliente.set(c),
+      error: (e) => this.error.set(mensajeError(e)),
+    });
+  }
+
+  protected darDeBaja(c: Cliente): void {
+    if (!confirm(`¿Dar de baja a ${c.nombre}? Su historial se conserva y solo el administrador puede reactivarlo.`)) return;
+    this.http.delete(`/api/clientes/${c.id}`).subscribe({
+      next: () => this.router.navigateByUrl('/clientes'),
+      error: (e) => this.error.set(mensajeError(e)),
+    });
+  }
+
+  protected reactivar(c: Cliente): void {
+    this.http.post<Cliente>(`/api/clientes/${c.id}/reactivar`, null).subscribe({
+      next: (r) => this.cliente.set(r),
+      error: (e) => this.error.set(mensajeError(e)),
+    });
+  }
+}

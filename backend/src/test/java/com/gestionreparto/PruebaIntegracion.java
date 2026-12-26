@@ -25,7 +25,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** Base de los tests: app completa contra un PostgreSQL real y temporal. */
 @SpringBootTest(properties = {
         "app.jwt.secreto=secreto-solo-para-tests-0123456789-abcdef",
-        "app.sesion.cookie-segura=true", "app.admin.email=", "app.admin.password="})
+        "app.sesion.cookie-segura=true", "app.admin.email=", "app.admin.password=",
+        "app.archivos.carpeta=target/archivos-test"})
 @AutoConfigureMockMvc
 public abstract class PruebaIntegracion {
 
@@ -50,7 +51,7 @@ public abstract class PruebaIntegracion {
 
     @BeforeEach
     void datosIniciales() {
-        jdbc.execute("TRUNCATE usuario RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE usuario, producto RESTART IDENTITY CASCADE");
         admin = crearUsuario("Ana", "ana@test.com", Rol.ADMIN);
         vendedor = crearUsuario("Beto", "beto@test.com", Rol.VENDEDOR);
     }

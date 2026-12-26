@@ -17,6 +17,9 @@
 		<java.version>21</java.version>
 		<embedded-postgres.version>2.2.3</embedded-postgres.version>
 		<postgres-binaries.version>17.12.0</postgres-binaries.version>
+		<thumbnailator.version>0.4.21</thumbnailator.version>
+		<twelvemonkeys.version>3.15.3</twelvemonkeys.version>
+		<awssdk.version>2.61.7</awssdk.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -104,6 +107,38 @@
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- Imagenes: miniaturas y lectura de WebP -->
+		<dependency>
+			<groupId>net.coobird</groupId>
+			<artifactId>thumbnailator</artifactId>
+			<version>${thumbnailator.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.twelvemonkeys.imageio</groupId>
+			<artifactId>imageio-webp</artifactId>
+			<version>${twelvemonkeys.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>${awssdk.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>url-connection-client</artifactId>
+			<version>${awssdk.version}</version>
+		</dependency>
+
 		<!-- PostgreSQL real sin Docker, solo para desarrollo y tests: no entra en el jar -->
 		<dependency>
 			<groupId>io.zonky.test</groupId>

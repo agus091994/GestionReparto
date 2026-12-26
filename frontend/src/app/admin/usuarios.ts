@@ -10,7 +10,7 @@ import { Sesion } from '../core/sesion';
   selector: 'app-usuarios',
   imports: [ReactiveFormsModule],
   template: `
-    <div class="titulo">
+    <div class="cabecera">
       <h1>Usuarios</h1>
       <button type="button" class="boton" (click)="abrir(null)">Nuevo usuario</button>
     </div>
@@ -22,7 +22,7 @@ import { Sesion } from '../core/sesion';
       <p class="suave">Cargando…</p>
     }
 
-    <ul>
+    <ul class="lista">
       @for (u of usuarios(); track u.id) {
         <li [class.inactivo]="!u.activo">
           <div class="datos">
@@ -83,15 +83,9 @@ import { Sesion } from '../core/sesion';
   `,
   styles: `
     :host { display: grid; gap: 1.25rem; }
-    .titulo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
-    ul { margin: 0; padding: 0; list-style: none; background: var(--panel); border: 1px solid var(--linea); border-radius: var(--radio); }
     li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: .9rem 1rem; }
-    li + li { border-top: 1px solid var(--linea); }
     .inactivo .datos { opacity: .7; }
     .datos { display: grid; min-width: 0; overflow-wrap: anywhere; }
-    .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
-    dialog { width: min(100% - 2rem, 28rem); padding: 1.25rem; border: 0; border-radius: var(--radio); color: inherit; }
-    dialog::backdrop { background: rgb(20 39 46 / .55); }
   `,
 })
 export class Usuarios {

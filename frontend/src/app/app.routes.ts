@@ -21,6 +21,31 @@ export const routes: Routes = [
         loadComponent: () => import('./compartido/inicio').then((m) => m.Inicio),
       },
       {
+        path: 'clientes',
+        title: 'Clientes',
+        loadComponent: () => import('./clientes/clientes').then((m) => m.Clientes),
+      },
+      {
+        path: 'clientes/nuevo',
+        title: 'Nuevo cliente',
+        loadComponent: () => import('./clientes/cliente-form').then((m) => m.ClienteForm),
+      },
+      {
+        path: 'clientes/:id',
+        title: 'Cliente',
+        loadComponent: () => import('./clientes/cliente-ficha').then((m) => m.ClienteFicha),
+      },
+      {
+        path: 'clientes/:id/editar',
+        title: 'Editar cliente',
+        loadComponent: () => import('./clientes/cliente-form').then((m) => m.ClienteForm),
+      },
+      {
+        path: 'productos',
+        title: 'Productos',
+        loadComponent: () => import('./productos/productos').then((m) => m.Productos),
+      },
+      {
         path: 'usuarios',
         title: 'Usuarios',
         canActivate: [conRol('ADMIN')],

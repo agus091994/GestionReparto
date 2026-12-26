@@ -1,0 +1,29 @@
+package com.gestionreparto.cliente;
+
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+
+public interface ClienteRepository extends JpaRepository<Cliente, Long> {
+
+    @Query("""
+            select c from Cliente c join fetch c.vendedor v
+            where c.activo = :activos
+              and (:vendedorId is null or v.id = :vendedorId)
+              and (:conDeuda = false or c.saldo > 0)
+              and c.busqueda like :patron escape '!'
+            order by lower(c.nombre), c.id
+            """)
+    Slice<Cliente> buscar(String patron, boolean conDeuda, boolean activos, Long vendedorId, Pageable pagina);
+
+    @Query("select c from Cliente c join fetch c.vendedor where c.id = :id")
+    Optional<Cliente> buscarConVendedor(Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Cliente c where c.id = :id")
+    Optional<Cliente> bloquear(Long id);
+}

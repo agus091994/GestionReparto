@@ -11,7 +11,7 @@ import { Sesion } from '../core/sesion';
     @if (sesion.esAdmin()) {
       <p>Empezá cargando a tus vendedores en <a routerLink="/usuarios">Usuarios</a>.</p>
     } @else {
-      <p>Tu cuenta está lista. Acá vas a ver tus clientes y pedidos.</p>
+      <p>Entrá a <a routerLink="/clientes">Mis clientes</a> para ver o cargar clientes.</p>
     }
   `,
   styles: `:host { display: grid; gap: .5rem; } a { color: var(--primario); }`,

@@ -8,7 +8,7 @@ RUN ./mvnw -q package -DskipTests
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system reparto
+RUN useradd --system reparto && mkdir archivos && chown reparto archivos
 COPY --from=build /app/target/*.jar app.jar
 USER reparto
 EXPOSE 8080
