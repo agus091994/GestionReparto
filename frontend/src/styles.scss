@@ -1,0 +1,77 @@
+:root {
+  --tinta: #14272e;
+  --tinta-suave: #52666e;
+  --fondo: #f3f6f5;
+  --panel: #ffffff;
+  --linea: #d5dedc;
+  --primario: #0b5c63;
+  --primario-oscuro: #084449;
+  --primario-suave: #dcecec;
+  --peligro: #b3261e;
+  --peligro-suave: #fbe9e7;
+  --radio: 10px;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 1rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+h1 { font-size: 1.5rem; line-height: 1.2; margin: 0; }
+h2 { font-size: 1.15rem; margin: 0; }
+p { margin: 0; }
+
+:focus-visible { outline: 3px solid #e8a33d; outline-offset: 2px; }
+
+.boton {
+  min-height: 48px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--primario);
+  border-radius: var(--radio);
+  background: var(--primario);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { background: var(--primario-oscuro); }
+  &:disabled { opacity: .6; cursor: default; }
+  &.secundario { background: transparent; color: var(--primario); }
+  &.secundario:hover { background: var(--primario-suave); }
+}
+
+.campo {
+  display: grid;
+  gap: .3rem;
+  font-weight: 600;
+
+  input, select {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 .8rem;
+    border: 1px solid #8a9b9f;
+    border-radius: var(--radio);
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-weight: 400;
+  }
+  small { font-weight: 400; color: var(--tinta-suave); }
+  .error { color: var(--peligro); }
+}
+
+.formulario { display: grid; gap: 1rem; }
+
+.aviso-error {
+  padding: .75rem .9rem;
+  border-radius: var(--radio);
+  background: var(--peligro-suave);
+  color: var(--peligro);
+}
+
+.suave { color: var(--tinta-suave); }

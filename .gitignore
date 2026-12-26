@@ -1,0 +1,23 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backend
+backend/target/
+backend/archivos/
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
+# IDE / SO
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
