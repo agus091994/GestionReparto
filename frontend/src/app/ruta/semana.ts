@@ -8,7 +8,8 @@ import { mensajeError } from '../core/errores';
 import { DiasCliente, Vendedor } from '../core/modelos';
 import { Sesion } from '../core/sesion';
 import { normalizar } from '../core/texto';
-import { DIAS, DiasVisita } from './dias-visita';
+import { DiasVisita } from './dias-visita';
+import { DIAS } from './selector-dias';
 
 /** Qué días se visita a cada cliente de un vendedor. */
 @Component({

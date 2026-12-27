@@ -134,6 +134,21 @@ class RutaTest extends PruebaIntegracion {
     }
 
     @Test
+    void elClienteNuevoPuedeVenirConSusDias() throws Exception {
+        var manana = HOY.plusDays(1);
+        crearCliente(tBeto, ",\"dias\":[%d]".formatted(manana.getDayOfWeek().getValue())).andExpect(status().isCreated());
+        crearCliente(tAdmin, ",\"vendedorId\":%d,\"dias\":[%d]".formatted(vendedor.getId(), manana.getDayOfWeek().getValue()))
+                .andExpect(status().isCreated());
+        // Los días son opcionales
+        crearCliente(tBeto, "").andExpect(status().isCreated());
+        crearCliente(tBeto, ",\"dias\":[]").andExpect(status().isCreated());
+        dia(manana, 5, 6);
+        paradas();
+        ver(tBeto, "").andExpect(jsonPath("$.atrasadas", hasSize(0)));
+        crearCliente(tBeto, ",\"dias\":[8]").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void guardaElOrdenElegidoSinPerderClientes() throws Exception {
         marcar(HOY, "PENDIENTE", 1, 2, 3).andExpect(status().isOk());
         ordenar(List.of(3, 1, 2), "").andExpect(status().isOk());
@@ -216,6 +231,11 @@ class RutaTest extends PruebaIntegracion {
         mvc.perform(con(tAdmin, put("/api/rutas/visitas"), hoy)).andExpect(status().isForbidden());
         mvc.perform(con(tAdmin, get("/api/rutas"))).andExpect(status().isBadRequest());
         mvc.perform(con(tBeto, put("/api/rutas/dias/1"), "{\"dias\":[8]}")).andExpect(status().isBadRequest());
+    }
+
+    private ResultActions crearCliente(String token, String extra) throws Exception {
+        return mvc.perform(con(token, post("/api/clientes"),
+                "{\"nombre\":\"Nuevo\",\"telefono\":\"5491155551234\",\"direccion\":\"Calle 1\"%s}".formatted(extra)));
     }
 
     private Long cliente(Usuario de, Integer cuadra) {

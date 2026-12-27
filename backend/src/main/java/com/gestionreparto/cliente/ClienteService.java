@@ -49,7 +49,11 @@ public class ClienteService {
     public ClienteRespuesta crear(DatosCliente datos, UsuarioActual actual) {
         var cliente = new Cliente(vendedorPara(datos, actual));
         aplicar(cliente, datos);
-        return ClienteRespuesta.de(clientes.save(cliente));
+        clientes.save(cliente);
+        if (datos.dias() != null) {
+            datos.dias().forEach(dia -> clientes.agregarDiaDeVisita(cliente.getId(), dia, fechas.hoy()));
+        }
+        return ClienteRespuesta.de(cliente);
     }
 
     public ClienteRespuesta editar(Long id, DatosCliente datos, UsuarioActual actual) {

@@ -7,10 +7,11 @@ import { MapaPunto, Punto } from '../compartido/mapa-punto';
 import { mensajeError } from '../core/errores';
 import { Cliente, Vendedor } from '../core/modelos';
 import { Sesion } from '../core/sesion';
+import { SelectorDias } from '../ruta/selector-dias';
 
 @Component({
   selector: 'app-cliente-form',
-  imports: [ReactiveFormsModule, RouterLink, MapaPunto],
+  imports: [ReactiveFormsModule, RouterLink, MapaPunto, SelectorDias],
   template: `
     <h1>{{ id() ? 'Editar cliente' : 'Nuevo cliente' }}</h1>
     <form class="formulario" [formGroup]="form" (ngSubmit)="guardar()">
@@ -38,7 +39,14 @@ import { Sesion } from '../core/sesion';
           </select>
         </label>
       }
-      <div class="ubicacion">
+      @if (!id()) {
+        <div class="bloque">
+          <strong>Días de visita (opcional)</strong>
+          <p class="suave">Los días que elijas va a aparecer en la ruta. Se pueden cambiar después.</p>
+          <app-selector-dias [elegidos]="dias()" (cambiado)="dias.set($event)" />
+        </div>
+      }
+      <div class="bloque">
         <strong>Ubicación (opcional)</strong>
         <p class="suave">Tocá el mapa para marcarla, o usá tu ubicación si estás en el lugar.</p>
         <app-mapa-punto [punto]="punto()" [editable]="true" (elegido)="punto.set($event)" />
@@ -69,7 +77,7 @@ import { Sesion } from '../core/sesion';
   `,
   styles: `
     :host { display: grid; gap: 1.25rem; max-width: 36rem; }
-    .ubicacion { display: grid; gap: .6rem; }
+    .bloque { display: grid; gap: .6rem; }
   `,
 })
 export class ClienteForm implements OnInit {
@@ -87,6 +95,7 @@ export class ClienteForm implements OnInit {
     vendedorId: [null as number | null],
   });
   protected readonly punto = signal<Punto | null>(null);
+  protected readonly dias = signal<number[]>([]);
   protected readonly vendedores = signal<Vendedor[]>([]);
   protected readonly listo = signal(false);
   protected readonly guardando = signal(false);
@@ -151,7 +160,7 @@ export class ClienteForm implements OnInit {
     const datos = { ...v, latitud: this.punto()?.lat ?? null, longitud: this.punto()?.lng ?? null };
     const pedido = this.id()
       ? this.http.put<Cliente>(`/api/clientes/${this.id()}`, datos)
-      : this.http.post<Cliente>('/api/clientes', datos);
+      : this.http.post<Cliente>('/api/clientes', { ...datos, dias: this.dias() });
     this.error.set('');
     this.guardando.set(true);
     pedido.subscribe({

@@ -36,6 +36,10 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     @Query(value = "UPDATE dia_visita SET desde = :hoy WHERE cliente_id = :id", nativeQuery = true)
     void reiniciarDiasDeVisita(Long id, LocalDate hoy);
 
+    @Modifying
+    @Query(value = "INSERT INTO dia_visita (cliente_id, dia, desde) VALUES (:id, :dia, :hoy)", nativeQuery = true)
+    void agregarDiaDeVisita(Long id, int dia, LocalDate hoy);
+
     /** Llamarlo antes de leer el cliente en la transacción: si ya está cargado, no refresca sus datos. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Cliente c where c.id = :id")
