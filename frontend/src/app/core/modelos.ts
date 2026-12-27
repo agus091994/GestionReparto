@@ -195,10 +195,6 @@ export interface Pedido extends PedidoResumen {
 }
 
 export interface Parada {
-  pedidoId: number;
-  estado: EstadoPedido;
-  fechaEntrega: string;
-  total: number;
   clienteId: number;
   cliente: string;
   direccion: string;
@@ -206,14 +202,40 @@ export interface Parada {
   notas: string | null;
   latitud: number | null;
   longitud: number | null;
+  /** Le toca ese día de la semana. Si no, se lo agregó a mano. */
+  programada: boolean;
+  visitado: boolean;
+  /** Se lo dio por visitado sin venta ni cobro. */
+  marcada: boolean;
   ventaId: number | null;
+  /** Pendientes de entrega hasta ese día. */
+  pedidos: { id: number; fechaEntrega: string; total: number }[];
+}
+
+/** Un cliente que tocaba visitar y no se visitó. */
+export interface Atrasada {
+  clienteId: number;
+  cliente: string;
+  direccion: string;
+  fecha: string;
 }
 
 export interface Ruta {
   fecha: string;
-  /** Primero lo entregado, después lo pendiente en el orden de visita. */
+  /** Primero los visitados, después los que faltan en el orden de visita. */
   paradas: Parada[];
+  /** Con pedidos para entregar, pero fuera de la ruta. */
   disponibles: Parada[];
+  /** Solo en la ruta de hoy. */
+  atrasadas: Atrasada[];
+}
+
+/** dias: 1 es lunes y 7 domingo. */
+export interface DiasCliente {
+  clienteId: number;
+  cliente: string;
+  direccion: string;
+  dias: number[];
 }
 
 export interface VentaResumen {
@@ -232,6 +254,7 @@ export interface Boleta extends VentaResumen {
   telefono: string;
   vehiculo: string;
   pedidoId: number | null;
+  medio: MedioPago | null;
   saldoAnterior: number;
   incluyeDeuda: boolean;
   totalACobrar: number;
@@ -283,6 +306,21 @@ export interface Panel {
   /** Las últimas sin resolver. */
   alertas: Alerta[];
   transferencias: Transferencia[];
+  control: ControlDia;
+}
+
+/** ELECTRONICO: transferencia, QR o tarjeta. */
+export type MedioPago = 'EFECTIVO' | 'ELECTRONICO';
+
+export interface ControlDia {
+  fecha: string;
+  ventas: number;
+  vendido: number;
+  cobrado: number;
+  efectivo: number;
+  electronico: number;
+  /** De antes de que se registrara el medio. */
+  sinIndicar: number;
 }
 
 export interface Pago {
@@ -293,6 +331,7 @@ export interface Pago {
   vendedor: string;
   ventaId: number | null;
   importe: number;
+  medio: MedioPago | null;
   anuladoEn: string | null;
   motivoAnulacion: string | null;
 }

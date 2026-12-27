@@ -85,7 +85,7 @@ class PanelTest extends PruebaIntegracion {
         var otro = cliente("Almacén", vendedor);
         vender(tBeto, kiosco, 1, 0);
         // Un cobro también es una visita, y trae la ubicación del equipo
-        mvc.perform(con(tBeto, post("/api/pagos"), "{\"clienteId\":%d,\"importe\":5,\"latitud\":-34.6,\"longitud\":-58.4}".formatted(otro))
+        mvc.perform(con(tBeto, post("/api/pagos"), "{\"clienteId\":%d,\"medio\":\"EFECTIVO\",\"importe\":5,\"latitud\":-34.6,\"longitud\":-58.4}".formatted(otro))
                 .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isCreated());
         panel("").andExpect(jsonPath("$.vendedores", hasSize(2))).andExpect(jsonPath("$.vendedores[0].vendedor").value("Beto"))
                 .andExpect(jsonPath("$.vendedores[0].cliente").value("Almacén")).andExpect(jsonPath("$.vendedores[0].latitud").value(-34.6))
@@ -147,13 +147,13 @@ class PanelTest extends PruebaIntegracion {
     private void vender(String token, Long cliente, int sodas, int pagado) throws Exception {
         mvc.perform(con(token, post("/api/ventas"), """
                 {"clienteId":%d,"items":[{"productoId":%d,"cantidad":%d}],
-                 "cobro":{"total":%d,"incluirDeuda":false,"pagado":%d,"confirmarSinStock":true}}"""
+                 "cobro":{"total":%d,"medio":"EFECTIVO","incluirDeuda":false,"pagado":%d,"confirmarSinStock":true}}"""
                 .formatted(cliente, soda, sodas, sodas * 10, pagado)).header("Idempotency-Key", UUID.randomUUID()))
                 .andExpect(status().isCreated());
     }
 
     private void pagar(String token, Long cliente, int importe) throws Exception {
-        mvc.perform(con(token, post("/api/pagos"), "{\"clienteId\":%d,\"importe\":%d}".formatted(cliente, importe))
+        mvc.perform(con(token, post("/api/pagos"), "{\"clienteId\":%d,\"medio\":\"EFECTIVO\",\"importe\":%d}".formatted(cliente, importe))
                 .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isCreated());
     }
 

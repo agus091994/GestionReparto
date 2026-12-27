@@ -272,7 +272,7 @@ class VentaTest extends PruebaIntegracion {
         var venta = leer(vender(item(agua, 1), "500", false, "0")).get("id").asLong();
         mvc.perform(con(tOtro, post("/api/ventas"), venta(cliente, item(soda, 1), cobro("1000", false, "0", false, null)))
                 .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isNotFound());
-        mvc.perform(con(tOtro, post("/api/pagos"), "{\"clienteId\":%d,\"importe\":1}".formatted(cliente))
+        mvc.perform(con(tOtro, post("/api/pagos"), "{\"clienteId\":%d,\"medio\":\"EFECTIVO\",\"importe\":1}".formatted(cliente))
                 .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isNotFound());
         for (var url : new String[]{"/api/pedidos/" + pedido, "/api/ventas/" + venta, "/api/clientes/" + cliente + "/cuenta"}) {
             mvc.perform(con(tOtro, get(url))).andExpect(status().isNotFound());
@@ -315,6 +315,36 @@ class VentaTest extends PruebaIntegracion {
         mvc.perform(con(tAdmin, post("/api/pagos/" + pago + "/anular"), "{\"motivo\":\"x\"}")).andExpect(status().isOk());
         mvc.perform(con(tAdmin, post("/api/pagos/" + pago + "/anular"), "{\"motivo\":\"x\"}")).andExpect(status().isConflict());
         verSaldo("500");
+    }
+
+    @Test
+    void elControlDelDiaSeparaEfectivoDeElectronico() throws Exception {
+        vender(item(soda, 2), "2000", false, "1500");
+        vender(item(soda, 1), cobro("1000", false, "1000", false, null).replace("EFECTIVO", "ELECTRONICO"), UUID.randomUUID())
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.medio").value("ELECTRONICO"));
+        var anulada = leer(vender(item(soda, 1), "1000", false, "1000")).get("id").asLong();
+        mvc.perform(con(tAdmin, post("/api/ventas/" + anulada + "/anular"), "{\"motivo\":\"Error\"}")).andExpect(status().isOk());
+        pagar("200").andExpect(jsonPath("$.medio").value("EFECTIVO"));
+        jdbc.update("UPDATE pago SET medio = NULL WHERE importe = 200"); // como los de antes
+        mvc.perform(con(tVendedor, get("/api/control-dia"))).andExpect(jsonPath("$.ventas").value(2))
+                .andExpect(jsonPath("$.vendido").value(3000)).andExpect(jsonPath("$.cobrado").value(2700))
+                .andExpect(jsonPath("$.efectivo").value(1500)).andExpect(jsonPath("$.electronico").value(1000))
+                .andExpect(jsonPath("$.sinIndicar").value(200)).andExpect(jsonPath("$.fecha").value(HOY.toString()));
+        mvc.perform(con(tVendedor, get("/api/control-dia?fecha=" + HOY.minusDays(1)))).andExpect(jsonPath("$.vendido").value(0));
+        mvc.perform(con(tAdmin, get("/api/control-dia"))).andExpect(jsonPath("$.vendido").value(3000));
+        // Un vendedor no ve lo de otro aunque lo pida
+        mvc.perform(con(tOtro, get("/api/control-dia?vendedor=" + vendedor.getId()))).andExpect(jsonPath("$.vendido").value(0));
+    }
+
+    @Test
+    void siPagoAlgoHayQueIndicarElMedio() throws Exception {
+        var sinMedio = cobro("1000", false, "1000", false, null).replace("\"EFECTIVO\"", "null");
+        vender(item(soda, 1), sinMedio, UUID.randomUUID()).andExpect(status().isBadRequest());
+        mvc.perform(con(tVendedor, post("/api/pagos"), "{\"clienteId\":%d,\"importe\":5}".formatted(cliente))
+                .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isBadRequest());
+        sinCambios();
+        vender(item(soda, 1), sinMedio.replace("\"pagado\":1000", "\"pagado\":0"), UUID.randomUUID())
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.medio").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test
@@ -389,7 +419,7 @@ class VentaTest extends PruebaIntegracion {
 
     private static String cobro(String total, boolean deuda, String pagado, boolean confirmar, String motivo) {
         return """
-                {"total":%s,"incluirDeuda":%s,"pagado":%s,"confirmarSinStock":%s,"motivoSinStock":%s,"latitud":-34.6,"longitud":-58.4}
+                {"total":%s,"medio":"EFECTIVO","incluirDeuda":%s,"pagado":%s,"confirmarSinStock":%s,"motivoSinStock":%s,"latitud":-34.6,"longitud":-58.4}
                 """.formatted(total, deuda, pagado, confirmar, motivo == null ? null : "\"" + motivo + "\"");
     }
 
@@ -406,7 +436,7 @@ class VentaTest extends PruebaIntegracion {
     }
 
     private ResultActions pagar(String importe) throws Exception {
-        return mvc.perform(con(tVendedor, post("/api/pagos"), "{\"clienteId\":%d,\"importe\":%s}".formatted(cliente, importe))
+        return mvc.perform(con(tVendedor, post("/api/pagos"), "{\"clienteId\":%d,\"medio\":\"EFECTIVO\",\"importe\":%s}".formatted(cliente, importe))
                 .header("Idempotency-Key", UUID.randomUUID()));
     }
 

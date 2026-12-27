@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { mensajeError } from '../core/errores';
 import { DatosUsuario, Rol, Usuario } from '../core/modelos';
@@ -8,7 +9,7 @@ import { Sesion } from '../core/sesion';
 
 @Component({
   selector: 'app-usuarios',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   template: `
     <div class="cabecera">
       <h1>Vendedores y usuarios</h1>
@@ -33,6 +34,9 @@ import { Sesion } from '../core/sesion';
             </span>
           </div>
           <div class="acciones">
+            @if (u.rol === 'VENDEDOR' && u.activo) {
+              <a class="boton secundario" routerLink="/dias-visita" [queryParams]="{ vendedor: u.id }">Días de visita</a>
+            }
             <button type="button" class="boton secundario" (click)="abrir(u)">Editar</button>
             @if (u.id !== sesion.usuario()?.id) {
               <button type="button" class="boton secundario" (click)="cambiarEstado(u)">

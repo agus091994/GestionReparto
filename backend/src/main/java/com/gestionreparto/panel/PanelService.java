@@ -3,6 +3,7 @@ package com.gestionreparto.panel;
 import com.gestionreparto.alerta.AlertaService;
 import com.gestionreparto.comun.Fechas;
 import com.gestionreparto.comun.seguridad.UsuarioActual;
+import com.gestionreparto.cuenta.CuentaService;
 import com.gestionreparto.cuenta.CuentaService.SaldoCambio;
 import com.gestionreparto.panel.PanelDtos.*;
 import com.gestionreparto.transferencia.TransferenciaService;
@@ -32,15 +33,17 @@ public class PanelService {
     private final JdbcClient jdbc;
     private final VentaService ventas;
     private final AlertaService alertas;
+    private final CuentaService cuenta;
     private final TransferenciaService transferencias;
     private final Fechas fechas;
     private final SimpMessagingTemplate mensajes;
 
-    public PanelService(JdbcClient jdbc, VentaService ventas, AlertaService alertas,
+    public PanelService(JdbcClient jdbc, VentaService ventas, AlertaService alertas, CuentaService cuenta,
                         TransferenciaService transferencias, Fechas fechas, SimpMessagingTemplate mensajes) {
         this.jdbc = jdbc;
         this.ventas = ventas;
         this.alertas = alertas;
+        this.cuenta = cuenta;
         this.transferencias = transferencias;
         this.fechas = fechas;
         this.mensajes = mensajes;
@@ -63,7 +66,8 @@ public class PanelService {
                 vendedores.stream().map(Actividad::vendido).reduce(BigDecimal.ZERO, BigDecimal::add),
                 vendedores.stream().map(Actividad::cobrado).reduce(BigDecimal.ZERO, BigDecimal::add),
                 deuda.total(), deuda.clientes(), alertas(vendedorId), ultimas, vendedores, vehiculos(vendedorId),
-                alertas.pendientesDe(vendedorId, ALERTAS), transferencias.pendientesDe(vendedorId));
+                alertas.pendientesDe(vendedorId, ALERTAS), transferencias.pendientesDe(vendedorId),
+                cuenta.control(fecha, vendedorId, admin));
     }
 
     /** Todos los vendedores activos, y cualquier otro usuario que haya vendido o cobrado ese día. */

@@ -1,6 +1,7 @@
 package com.gestionreparto.cliente;
 
 import com.gestionreparto.cliente.ClienteDtos.*;
+import com.gestionreparto.comun.Fechas;
 import com.gestionreparto.comun.Pagina;
 import com.gestionreparto.comun.Texto;
 import com.gestionreparto.comun.errores.NegocioException;
@@ -22,8 +23,10 @@ public class ClienteService {
 
     private final ClienteRepository clientes;
     private final UsuarioRepository usuarios;
+    private final Fechas fechas;
 
-    public ClienteService(ClienteRepository clientes, UsuarioRepository usuarios) {
+    public ClienteService(ClienteRepository clientes, UsuarioRepository usuarios, Fechas fechas) {
+        this.fechas = fechas;
         this.clientes = clientes;
         this.usuarios = usuarios;
     }
@@ -73,6 +76,9 @@ public class ClienteService {
 
     public ClienteRespuesta reactivar(Long id, UsuarioActual actual) {
         var cliente = buscarVisible(id, actual);
+        if (!cliente.isActivo()) {
+            clientes.reiniciarDiasDeVisita(id, fechas.hoy());
+        }
         cliente.setActivo(true);
         return ClienteRespuesta.de(cliente);
     }

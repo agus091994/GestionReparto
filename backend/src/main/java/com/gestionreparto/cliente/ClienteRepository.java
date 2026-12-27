@@ -1,11 +1,13 @@
 package com.gestionreparto.cliente;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ClienteRepository extends JpaRepository<Cliente, Long> {
@@ -28,6 +30,11 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
     @Query(value = "SELECT EXISTS (SELECT 1 FROM transferencia WHERE cliente_id = :id AND estado = 'PENDIENTE')", nativeQuery = true)
     boolean tieneTransferenciaPendiente(Long id);
+
+    /** Mientras estuvo de baja no había que visitarlo. */
+    @Modifying
+    @Query(value = "UPDATE dia_visita SET desde = :hoy WHERE cliente_id = :id", nativeQuery = true)
+    void reiniciarDiasDeVisita(Long id, LocalDate hoy);
 
     /** Llamarlo antes de leer el cliente en la transacción: si ya está cargado, no refresca sus datos. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -95,7 +95,7 @@ class TiempoRealTest extends PruebaIntegracion {
         var t = token(vendedor);
         String mensaje = null;
         for (int i = 0; i < 10 && mensaje == null; i++) {
-            mvc.perform(con(t, post("/api/pagos"), "{\"clienteId\":%d,\"importe\":5}".formatted(cliente.getId()))
+            mvc.perform(con(t, post("/api/pagos"), "{\"clienteId\":%d,\"medio\":\"EFECTIVO\",\"importe\":5}".formatted(cliente.getId()))
                     .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isCreated());
             mensaje = oyente.mensajes.poll(1, TimeUnit.SECONDS);
         }
@@ -116,7 +116,7 @@ class TiempoRealTest extends PruebaIntegracion {
         for (int i = 0; i < 10 && mensaje == null; i++) {
             mvc.perform(con(t, post("/api/ventas"), """
                     {"clienteId":%d,"items":[{"productoId":%d,"cantidad":2}],
-                     "cobro":{"total":20,"incluirDeuda":false,"pagado":0,"confirmarSinStock":true}}"""
+                     "cobro":{"total":20,"medio":"EFECTIVO","incluirDeuda":false,"pagado":0,"confirmarSinStock":true}}"""
                     .formatted(cliente.getId(), soda.getId())).header("Idempotency-Key", UUID.randomUUID()))
                     .andExpect(status().isCreated());
             mensaje = oyente.mensajes.poll(1, TimeUnit.SECONDS);

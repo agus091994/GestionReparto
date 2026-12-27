@@ -166,7 +166,7 @@ class AlertaTest extends PruebaIntegracion {
         var items = "{\"productoId\":%d,\"cantidad\":%d}".formatted(soda, sodas)
                 + (aguas == 0 ? "" : ",{\"productoId\":%d,\"cantidad\":%d}".formatted(agua, aguas));
         mvc.perform(con(tVendedor, post("/api/ventas"), """
-                {"clienteId":%d,"items":[%s],"cobro":{"total":%d,"incluirDeuda":false,"pagado":0,
+                {"clienteId":%d,"items":[%s],"cobro":{"total":%d,"medio":"EFECTIVO","incluirDeuda":false,"pagado":0,
                  "confirmarSinStock":true,"motivoSinStock":"Estaban atrás"}}""".formatted(cliente, items, sodas + aguas))
                 .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isCreated());
     }

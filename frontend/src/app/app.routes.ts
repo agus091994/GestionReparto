@@ -75,6 +75,11 @@ export const routes: Routes = [
         loadComponent: () => import('./ruta/ruta').then((m) => m.RutaDelDia),
       },
       {
+        path: 'dias-visita',
+        title: 'Días de visita',
+        loadComponent: () => import('./ruta/semana').then((m) => m.Semana),
+      },
+      {
         path: 'ventas',
         title: 'Ventas',
         loadComponent: () => import('./ventas/ventas').then((m) => m.Ventas),

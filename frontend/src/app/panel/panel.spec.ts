@@ -15,6 +15,7 @@ const venta = (id: number) => ({
 });
 const panel = (ventas: number[]) => ({
   fecha: hoy(), cantidadVentas: ventas.length, vendido: 10 * ventas.length, cobrado: 0, deudaTotal: 0, clientesConDeuda: 0, alertasPendientes: 0,
+  control: { fecha: hoy(), ventas: 1, vendido: 10, cobrado: 0, efectivo: 1500, electronico: 700, sinIndicar: 0 },
   ultimasVentas: ventas.map(venta),
   vendedores: [
     { vendedorId: 1, vendedor: 'Beto', ventas: 1, vendido: 10, cobrado: 0, visita: '2026-12-27T15:00:00Z', clienteId: 1, cliente: 'Kiosco', direccion: 'Calle Ñ 1', latitud: -34.6, longitud: -58.4, vehiculo: 'Furgón 02', alertas: 1 },
@@ -61,6 +62,7 @@ describe('PanelEnVivo', () => {
     expect(html.querySelector('a[href*="google"]')!.getAttribute('href')).toContain('query=-34.6%2C-58.4');
     expect(html.textContent).toContain('Sin visitas');
     expect(html.textContent).toContain('Negativo');
+    expect(html.textContent).toContain('Efectivo $1.500 · Electrónico $700');
     expect(html.textContent).toContain('Figuraban 2 u., vendió 5 u. Sin motivo ingresado.');
     expect(html.querySelector('a[href="/alertas/9"]')!.textContent).toContain('Resolver ajuste');
     expect(html.textContent).toContain('(deuda $4.500) a Caro');

@@ -12,14 +12,16 @@ import { Borradores } from '../core/borradores';
 import { nuevaClave } from '../core/clave';
 import { aCobrar, sumar, tieneCentavosValidos, totalDe } from '../core/dinero';
 import { mensajeError } from '../core/errores';
-import { Boleta, Cliente, Faltante, MiStock, Pedido, Producto } from '../core/modelos';
+import { Boleta, Cliente, Faltante, MedioPago, MiStock, Pedido, Producto } from '../core/modelos';
 import { Coordenadas, ubicacionActual } from '../core/ubicacion';
+import { SelectorMedio } from '../cuenta/medio-pago';
 
 interface Borrador {
   clave: string;
   cantidades: Cantidades;
   incluirDeuda: boolean;
   pagado: number;
+  medio?: MedioPago | null;
   confirmar: boolean;
   motivo: string;
 }
@@ -27,7 +29,7 @@ interface Borrador {
 /** Venta directa (?cliente=) o entrega de un pedido (?pedido=). */
 @Component({
   selector: 'app-venta-form',
-  imports: [CurrencyPipe, FormsModule, RouterLink, Renglones, Saldo, SelectorProductos],
+  imports: [CurrencyPipe, FormsModule, RouterLink, Renglones, Saldo, SelectorMedio, SelectorProductos],
   template: `
     <h1>{{ pedido() ? 'Entregar pedido ' + pedido() : 'Nueva venta' }}</h1>
     @if (avisoBorrador()) {
@@ -72,6 +74,9 @@ interface Borrador {
             <button type="button" class="boton secundario" (click)="pagado.set(cobrar())">Pagó todo</button>
             <button type="button" class="boton secundario" (click)="pagado.set(0)">No pagó</button>
           </div>
+          @if (pagado()) {
+            <app-medio-pago [(medio)]="medio" />
+          }
           @if (pagado() !== null) {
             <p class="fila"><span>Cómo queda la cuenta</span><app-saldo [valor]="restante()" /></p>
           }
@@ -130,6 +135,7 @@ export class VentaForm implements OnInit {
   protected readonly cantidades = signal<Cantidades>({});
   protected readonly incluirDeuda = signal(false);
   protected readonly pagado = signal<number | null>(null);
+  protected readonly medio = signal<MedioPago | null>(null);
   protected readonly motivo = signal('');
   protected readonly faltantes = signal<Faltante[]>([]);
   protected readonly avisoBorrador = signal(false);
@@ -190,11 +196,17 @@ export class VentaForm implements OnInit {
       this.error.set('Indicá cuánto pagó. Si no pagó nada, poné 0');
       return;
     }
+    const medio = pagado ? this.medio() : null;
+    if (pagado && !medio) {
+      this.error.set('Indicá si pagó en efectivo o electrónico');
+      return;
+    }
     const confirmar = this.faltantes().length > 0;
     const cobro = {
       total: this.total(),
       incluirDeuda: this.incluirDeuda(),
       pagado,
+      medio,
       confirmarSinStock: confirmar,
       motivoSinStock: confirmar ? this.motivo().trim() || null : null,
       ...this.ubicacion,
@@ -204,6 +216,7 @@ export class VentaForm implements OnInit {
       cantidades: this.cantidades(),
       incluirDeuda: this.incluirDeuda(),
       pagado,
+      medio,
       confirmar,
       motivo: this.motivo(),
     };
@@ -240,6 +253,7 @@ export class VentaForm implements OnInit {
     this.cantidades.set(b.cantidades);
     this.incluirDeuda.set(b.incluirDeuda);
     this.pagado.set(b.pagado);
+    this.medio.set(b.medio ?? null);
     this.motivo.set(b.motivo);
     if (b.confirmar) {
       // Ya la había confirmado sin stock: se arma de nuevo el aviso con lo que figura ahora

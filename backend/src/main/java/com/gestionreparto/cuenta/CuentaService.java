@@ -23,7 +23,7 @@ public class CuentaService {
 
     private static final int POR_PAGINA = 50;
     private static final String PAGO = """
-            SELECT p.id, p.fecha, p.cliente_id, c.nombre AS cliente, u.nombre AS vendedor, p.venta_id, p.importe,
+            SELECT p.id, p.fecha, p.cliente_id, c.nombre AS cliente, u.nombre AS vendedor, p.venta_id, p.importe, p.medio,
                    p.anulado_en, p.motivo_anulacion
             FROM pago p JOIN cliente c ON c.id = p.cliente_id JOIN usuario u ON u.id = p.vendedor_id
             """;
@@ -49,21 +49,22 @@ public class CuentaService {
     public PagoRespuesta pagar(DatosPago datos, UUID clave, UsuarioActual actual) {
         var id = idempotencia.ejecutar(actual.id(), clave, "pago", datos.sinUbicacion(), () -> {
             clientes.bloquearParaOperar(datos.clienteId(), actual);
-            return registrarPago(datos.clienteId(), null, datos.importe(), datos.latitud(), datos.longitud(), actual.id());
+            return registrarPago(datos.clienteId(), null, datos.importe(), datos.medio(), datos.latitud(),
+                    datos.longitud(), actual.id());
         });
         return verPago(id);
     }
 
     /** Requiere el cliente ya bloqueado. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Long registrarPago(Long clienteId, Long ventaId, BigDecimal importe, BigDecimal latitud, BigDecimal longitud,
-                              Long usuarioId) {
+    public Long registrarPago(Long clienteId, Long ventaId, BigDecimal importe, MedioPago medio, BigDecimal latitud,
+                              BigDecimal longitud, Long usuarioId) {
         boolean ubicado = latitud != null && longitud != null;
         var id = jdbc.sql("""
-                        INSERT INTO pago (cliente_id, vendedor_id, venta_id, importe, latitud, longitud)
-                        VALUES (:cliente, :vendedor, :venta, :importe, :latitud, :longitud) RETURNING id""")
+                        INSERT INTO pago (cliente_id, vendedor_id, venta_id, importe, medio, latitud, longitud)
+                        VALUES (:cliente, :vendedor, :venta, :importe, :medio, :latitud, :longitud) RETURNING id""")
                 .param("cliente", clienteId).param("vendedor", usuarioId).param("venta", ventaId)
-                .param("importe", importe).param("latitud", ubicado ? latitud : null)
+                .param("importe", importe).param("medio", medio.name()).param("latitud", ubicado ? latitud : null)
                 .param("longitud", ubicado ? longitud : null).query(Long.class).single();
         mover(clienteId, TipoCuenta.PAGO, importe.negate(), ventaId, id, usuarioId);
         return id;
@@ -120,6 +121,27 @@ public class CuentaService {
                 .param("desde", fechas.inicio(desde)).param("hasta", fechas.fin(hasta))
                 .param("limite", POR_PAGINA + 1).param("salto", (long) Math.max(pagina, 0) * POR_PAGINA)
                 .query(PagoRespuesta.class).list(), POR_PAGINA);
+    }
+
+    /** El vendedor ve lo suyo; el admin, lo de un vendedor o lo de todos. */
+    @Transactional(readOnly = true)
+    public ControlDia control(LocalDate dia, Long vendedorId, UsuarioActual actual) {
+        var fecha = dia == null ? fechas.hoy() : dia;
+        return jdbc.sql("""
+                        SELECT CAST(:fecha AS DATE) AS fecha, v.ventas, v.vendido, p.* FROM (
+                            SELECT count(*) AS ventas, COALESCE(sum(total), 0) AS vendido FROM venta
+                            WHERE anulada_en IS NULL AND fecha >= :desde AND fecha < :hasta
+                              AND (CAST(:vendedor AS BIGINT) IS NULL OR vendedor_id = :vendedor)
+                        ) v CROSS JOIN (
+                            SELECT COALESCE(sum(importe), 0) AS cobrado,
+                                   COALESCE(sum(importe) FILTER (WHERE medio = 'EFECTIVO'), 0) AS efectivo,
+                                   COALESCE(sum(importe) FILTER (WHERE medio = 'ELECTRONICO'), 0) AS electronico,
+                                   COALESCE(sum(importe) FILTER (WHERE medio IS NULL), 0) AS sin_indicar
+                            FROM pago WHERE anulado_en IS NULL AND fecha >= :desde AND fecha < :hasta
+                              AND (CAST(:vendedor AS BIGINT) IS NULL OR vendedor_id = :vendedor)
+                        ) p""")
+                .param("fecha", fecha).param("desde", fechas.inicio(fecha)).param("hasta", fechas.fin(fecha))
+                .param("vendedor", actual.esAdmin() ? vendedorId : actual.id()).query(ControlDia.class).single();
     }
 
     @Transactional(readOnly = true)

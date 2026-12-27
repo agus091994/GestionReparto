@@ -198,6 +198,7 @@ export class Marco {
   protected readonly cuentaOtros = computed(() => this.enlaces().otros.reduce((s, e) => s + (this.cuentas()[e.ruta] ?? 0), 0));
   protected readonly enlaces = computed(() => {
     const cuenta = [
+      { ruta: '/dias-visita', texto: 'Días de visita' },
       { ruta: '/cobros', texto: 'Cobros' },
       { ruta: '/deudores', texto: 'Deudores' },
       { ruta: '/transferencias', texto: 'Transferencias' },

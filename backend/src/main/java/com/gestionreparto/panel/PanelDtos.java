@@ -1,6 +1,7 @@
 package com.gestionreparto.panel;
 
 import com.gestionreparto.alerta.AlertaDtos.AlertaRespuesta;
+import com.gestionreparto.cuenta.CuentaDtos.ControlDia;
 import com.gestionreparto.transferencia.TransferenciaDtos.TransferenciaRespuesta;
 import com.gestionreparto.vehiculo.VehiculoDtos.StockRespuesta;
 import com.gestionreparto.venta.VentaDtos.VentaResumen;
@@ -21,7 +22,8 @@ public final class PanelDtos {
     public record Panel(LocalDate fecha, long cantidadVentas, BigDecimal vendido, BigDecimal cobrado,
                         BigDecimal deudaTotal, long clientesConDeuda, long alertasPendientes,
                         List<VentaResumen> ultimasVentas, List<Actividad> vendedores, List<StockVehiculo> vehiculos,
-                        List<AlertaRespuesta> alertas, List<TransferenciaRespuesta> transferencias) {
+                        List<AlertaRespuesta> alertas, List<TransferenciaRespuesta> transferencias,
+                        ControlDia control) {
     }
 
     /**

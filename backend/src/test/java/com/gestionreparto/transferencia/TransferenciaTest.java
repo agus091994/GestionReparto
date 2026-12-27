@@ -58,7 +58,7 @@ class TransferenciaTest extends PruebaIntegracion {
         var camion = vehiculos.save(new Vehiculo("AB123CD", null, vendedor)).getId();
         jdbc.update("INSERT INTO stock_vehiculo VALUES (?, ?, 100)", camion, soda);
         mvc.perform(con(tBeto, post("/api/ventas"), """
-                {"clienteId":%d,"items":[{"productoId":%d,"cantidad":3}],"cobro":{"total":30,"incluirDeuda":false,"pagado":10,"confirmarSinStock":false}}"""
+                {"clienteId":%d,"items":[{"productoId":%d,"cantidad":3}],"cobro":{"total":30,"medio":"EFECTIVO","incluirDeuda":false,"pagado":10,"confirmarSinStock":false}}"""
                 .formatted(kiosco, soda)).header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isCreated());
         mvc.perform(con(tBeto, post("/api/pedidos"), """
                 {"clienteId":%d,"fechaEntrega":"%s","items":[{"productoId":%d,"cantidad":1}]}"""
@@ -71,7 +71,7 @@ class TransferenciaTest extends PruebaIntegracion {
         mvc.perform(con(tBeto, get("/api/clientes"))).andExpect(jsonPath("$.items", hasSize(0)));
         mvc.perform(con(tBeto, get("/api/pedidos"))).andExpect(jsonPath("$.items", hasSize(0)));
         mvc.perform(con(tBeto, get("/api/deudores"))).andExpect(jsonPath("$.total").value(0));
-        mvc.perform(con(tBeto, post("/api/pagos"), "{\"clienteId\":%d,\"importe\":5}".formatted(kiosco))
+        mvc.perform(con(tBeto, post("/api/pagos"), "{\"clienteId\":%d,\"medio\":\"EFECTIVO\",\"importe\":5}".formatted(kiosco))
                 .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isNotFound());
 
         mvc.perform(con(tCaro, get("/api/clientes/" + kiosco))).andExpect(jsonPath("$.saldo").value(20));

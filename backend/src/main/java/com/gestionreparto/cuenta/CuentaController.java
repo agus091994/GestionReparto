@@ -38,6 +38,13 @@ public class CuentaController {
         return servicio.pagos(vendedor, desde, hasta, pagina, actual);
     }
 
+    @GetMapping("/control-dia")
+    public ControlDia control(@RequestParam(required = false) LocalDate fecha,
+                              @RequestParam(required = false) Long vendedor,
+                              @AuthenticationPrincipal UsuarioActual actual) {
+        return servicio.control(fecha, vendedor, actual);
+    }
+
     @PostMapping("/pagos/{id}/anular")
     @PreAuthorize("hasRole('ADMIN')")
     public PagoRespuesta anular(@PathVariable Long id, @Valid @RequestBody Anulacion datos,

@@ -8,6 +8,7 @@ import { mensajeError } from '../core/errores';
 import { Listado } from '../core/listado';
 import { Pago } from '../core/modelos';
 import { Sesion } from '../core/sesion';
+import { MEDIOS } from './medio-pago';
 
 @Component({
   selector: 'app-cobros',
@@ -27,6 +28,9 @@ import { Sesion } from '../core/sesion';
               <span class="suave">{{ p.fecha | date: 'dd/MM/yyyy HH:mm' }}, {{ p.vendedor }}</span>
               @if (p.ventaId) {
                 <a [routerLink]="['/ventas', p.ventaId]">Boleta {{ p.ventaId }}</a>
+              }
+              @if (p.medio) {
+                <span class="suave">{{ medios[p.medio] }}</span>
               }
               @if (p.anuladoEn) {
                 <span class="debe">Anulado: {{ p.motivoAnulacion }}</span>
@@ -60,6 +64,7 @@ export class Cobros {
   private readonly http = inject(HttpClient);
   protected readonly sesion = inject(Sesion);
   protected readonly lista = new Listado<Pago>(this.http, () => '/api/pagos');
+  protected readonly medios = MEDIOS;
   protected readonly error = signal('');
 
   protected anular(p: Pago): void {

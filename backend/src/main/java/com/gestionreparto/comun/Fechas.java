@@ -16,6 +16,10 @@ public class Fechas {
         this.zona = zona;
     }
 
+    public ZoneId zona() {
+        return zona;
+    }
+
     public LocalDate hoy() {
         return LocalDate.now(zona);
     }

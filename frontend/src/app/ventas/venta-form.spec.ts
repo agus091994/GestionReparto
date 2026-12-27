@@ -68,8 +68,12 @@ describe('VentaForm', () => {
     expect(c['cobrar']()).toBe(15000);
     expect(c['restante']()).toBe(3000);
     c['guardar']();
+    red.expectNone('/api/ventas');
+    expect(c['error']()).toContain('efectivo o electrónico');
+    c['medio'].set('ELECTRONICO');
+    c['guardar']();
     const primero = red.expectOne('/api/ventas');
-    expect(primero.request.body.cobro).toMatchObject({ total: 10000, pagado: 12000, incluirDeuda: true, confirmarSinStock: false });
+    expect(primero.request.body.cobro).toMatchObject({ total: 10000, pagado: 12000, medio: 'ELECTRONICO', incluirDeuda: true, confirmarSinStock: false });
     primero.flush(
       { codigo: 'SIN_STOCK', faltantes: [{ productoId: 1, producto: 'Soda', stock: 5, cantidad: 10 }] },
       { status: 409, statusText: 'Conflict' },

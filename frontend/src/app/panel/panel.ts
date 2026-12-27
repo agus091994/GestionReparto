@@ -62,6 +62,7 @@ const PRODUCTOS_POR_VEHICULO = 6;
           <span class="rotulo">{{ esHoy() ? 'Cobrado hoy' : 'Cobrado en el día' }}<app-icono class="bien" nombre="billete" /></span>
           <strong>{{ p.cobrado | pesos }}</strong>
           <span>{{ p.vendido ? (p.cobrado / p.vendido * 100).toFixed(0) + '% cobrado sobre ventas' : 'Sin ventas en el día' }}</span>
+          <span>Efectivo {{ p.control.efectivo | pesos }} · Electrónico {{ p.control.electronico | pesos }}{{ p.control.sinIndicar ? ' · Sin indicar ' + (p.control.sinIndicar | pesos) : '' }}</span>
         </a>
         <a class="tarjeta" routerLink="/deudores">
           <span class="rotulo">Deuda total clientes<app-icono class="azul" nombre="billetera" /></span>

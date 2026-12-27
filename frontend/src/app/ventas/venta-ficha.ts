@@ -9,6 +9,7 @@ import { Saldo } from '../compartido/saldo';
 import { mensajeError } from '../core/errores';
 import { Boleta } from '../core/modelos';
 import { Sesion } from '../core/sesion';
+import { MEDIOS } from '../cuenta/medio-pago';
 
 @Component({
   selector: 'app-venta-ficha',
@@ -55,7 +56,7 @@ import { Sesion } from '../core/sesion';
           <dd>{{ abs(v.saldoAnterior) | currency: 'ARS' : 'symbol-narrow' }}</dd>
         </div>
         <div class="grande"><dt>Total a cobrar</dt><dd>{{ v.totalACobrar | currency: 'ARS' : 'symbol-narrow' }}</dd></div>
-        <div><dt>Monto pagado</dt><dd>{{ v.pagado | currency: 'ARS' : 'symbol-narrow' }}</dd></div>
+        <div><dt>Monto pagado{{ v.medio ? ' (' + medios[v.medio].toLowerCase() + ')' : '' }}</dt><dd>{{ v.pagado | currency: 'ARS' : 'symbol-narrow' }}</dd></div>
         <div><dt>Saldo restante</dt><dd><app-saldo [valor]="v.saldoPosterior" /></dd></div>
       </dl>
       @if (v.latitud !== null) {
@@ -84,6 +85,7 @@ export class VentaFicha implements OnInit {
   protected readonly venta = signal<Boleta | null>(null);
   protected readonly anulando = signal(false);
   protected readonly error = signal('');
+  protected readonly medios = MEDIOS;
   protected readonly abs = Math.abs;
 
   ngOnInit(): void {

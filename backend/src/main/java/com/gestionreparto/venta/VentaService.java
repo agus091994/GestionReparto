@@ -8,6 +8,7 @@ import com.gestionreparto.comun.Texto;
 import com.gestionreparto.comun.errores.NegocioException;
 import com.gestionreparto.comun.idempotencia.Idempotencia;
 import com.gestionreparto.comun.seguridad.UsuarioActual;
+import com.gestionreparto.cuenta.CuentaDtos.MedioPago;
 import com.gestionreparto.cuenta.CuentaDtos.TipoCuenta;
 import com.gestionreparto.cuenta.CuentaService;
 import com.gestionreparto.producto.Producto;
@@ -80,6 +81,9 @@ public class VentaService {
     /** Si viene de un pedido, tiene que llegar ya bloqueado. */
     @Transactional(propagation = Propagation.MANDATORY)
     public Long registrar(Long clienteId, Long pedidoId, List<Linea> lineas, Cobro cobro, UsuarioActual actual) {
+        if (cobro.pagado().signum() > 0 && cobro.medio() == null) {
+            throw NegocioException.invalido("Indicá si pagó en efectivo o electrónico");
+        }
         var saldoAnterior = clientes.bloquearParaOperar(clienteId, actual).getSaldo();
         var vehiculo = vehiculos.retenerDeVendedor(actual.id()).filter(Vehiculo::isActivo)
                 .orElseThrow(() -> NegocioException.conflicto(
@@ -114,7 +118,8 @@ public class VentaService {
         descontarStock(ventaId, vehiculo.getId(), lineas, cobro, actual);
         cuenta.mover(clienteId, TipoCuenta.VENTA, total, ventaId, null, actual.id());
         if (cobro.pagado().signum() > 0) {
-            cuenta.registrarPago(clienteId, ventaId, cobro.pagado(), cobro.latitud(), cobro.longitud(), actual.id());
+            cuenta.registrarPago(clienteId, ventaId, cobro.pagado(), cobro.medio(), cobro.latitud(),
+                    cobro.longitud(), actual.id());
         }
         return ventaId;
     }
@@ -202,12 +207,13 @@ public class VentaService {
                         SELECT v.id, v.fecha, v.cliente_id, c.nombre AS cliente, c.telefono, u.nombre AS vendedor,
                                ve.patente AS vehiculo, v.pedido_id, v.total, v.saldo_anterior, v.incluye_deuda,
                                v.total_a_cobrar, v.pagado, v.saldo_posterior, v.fuera_de_stock, v.motivo_sin_stock,
-                               v.latitud, v.longitud, v.anulada_en, a.nombre AS anulada_por, v.motivo_anulacion
+                               v.latitud, v.longitud, v.anulada_en, a.nombre AS anulada_por, v.motivo_anulacion, p.medio
                         FROM venta v
                         JOIN cliente c ON c.id = v.cliente_id
                         JOIN usuario u ON u.id = v.vendedor_id
                         JOIN vehiculo ve ON ve.id = v.vehiculo_id
                         LEFT JOIN usuario a ON a.id = v.anulada_por
+                        LEFT JOIN pago p ON p.venta_id = v.id
                         WHERE v.id = :id
                           AND (CAST(:usuario AS BIGINT) IS NULL OR v.vendedor_id = :usuario OR c.vendedor_id = :usuario)""")
                 .param("id", id).param("usuario", actual.esAdmin() ? null : actual.id())
@@ -267,7 +273,8 @@ public class VentaService {
                 rs.getLong("cliente_id"), rs.getString("cliente"), rs.getString("telefono"), rs.getString("vendedor"),
                 rs.getString("vehiculo"), rs.getObject("pedido_id", Long.class), rs.getBigDecimal("total"),
                 rs.getBigDecimal("saldo_anterior"), rs.getBoolean("incluye_deuda"), rs.getBigDecimal("total_a_cobrar"),
-                rs.getBigDecimal("pagado"), rs.getBigDecimal("saldo_posterior"), rs.getBoolean("fuera_de_stock"),
+                rs.getBigDecimal("pagado"),
+                rs.getString("medio") == null ? null : MedioPago.valueOf(rs.getString("medio")), rs.getBigDecimal("saldo_posterior"), rs.getBoolean("fuera_de_stock"),
                 rs.getString("motivo_sin_stock"), rs.getBigDecimal("latitud"), rs.getBigDecimal("longitud"),
                 rs.getObject("anulada_en", OffsetDateTime.class), rs.getString("anulada_por"),
                 rs.getString("motivo_anulacion"));

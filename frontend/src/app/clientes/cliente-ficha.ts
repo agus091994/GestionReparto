@@ -5,15 +5,16 @@ import { Router, RouterLink } from '@angular/router';
 import { MapaPunto } from '../compartido/mapa-punto';
 import { Saldo } from '../compartido/saldo';
 import { mensajeError } from '../core/errores';
-import { Cliente, Pagina, Transferencia } from '../core/modelos';
+import { Cliente, DiasCliente, Pagina, Transferencia } from '../core/modelos';
 import { Sesion } from '../core/sesion';
 import { HistorialCliente } from '../cuenta/historial-cliente';
 import { PagoDialogo } from '../cuenta/pago-dialogo';
+import { DiasVisita } from '../ruta/dias-visita';
 import { TransferirDialogo } from '../transferencias/transferir-dialogo';
 
 @Component({
   selector: 'app-cliente-ficha',
-  imports: [RouterLink, Saldo, MapaPunto, HistorialCliente, PagoDialogo, TransferirDialogo],
+  imports: [RouterLink, Saldo, MapaPunto, DiasVisita, HistorialCliente, PagoDialogo, TransferirDialogo],
   template: `
     @if (error()) {
       <p class="aviso-error" role="alert">{{ error() }}</p>
@@ -66,6 +67,14 @@ import { TransferirDialogo } from '../transferencias/transferir-dialogo';
           <dd class="notas">{{ c.notas }}</dd>
         }
       </dl>
+      @if (dias(); as d) {
+        @if (c.activo) {
+          <section class="visitas">
+            <h2>Días de visita</h2>
+            <app-dias-visita [dato]="d" (cambiado)="dias.set($event)" />
+          </section>
+        }
+      }
       @if (punto(); as p) {
         <app-mapa-punto [punto]="p" />
         <a [href]="'https://www.google.com/maps/search/?api=1&query=' + p.lat + ',' + p.lng" target="_blank" rel="noopener">
@@ -81,6 +90,7 @@ import { TransferirDialogo } from '../transferencias/transferir-dialogo';
   `,
   styles: `
     :host { display: grid; gap: 1.25rem; }
+    .visitas { display: grid; gap: .6rem; }
     .saldo { font-size: 1.35rem; }
     dl { display: grid; gap: .15rem; margin: 0; }
     dt { color: var(--tinta-suave); }
@@ -100,6 +110,7 @@ export class ClienteFicha implements OnInit {
   private readonly historial = viewChild(HistorialCliente);
   protected readonly cliente = signal<Cliente | null>(null);
   protected readonly transferencias = signal<Transferencia[]>([]);
+  protected readonly dias = signal<DiasCliente | null>(null);
   protected readonly pendiente = computed(() => this.transferencias().find((t) => t.estado === 'PENDIENTE'));
   protected readonly error = signal('');
   protected readonly punto = computed(() => {
@@ -119,6 +130,10 @@ export class ClienteFicha implements OnInit {
   protected cargar(): void {
     this.http.get<Pagina<Transferencia>>('/api/transferencias', { params: { cliente: this.id() } }).subscribe({
       next: (r) => this.transferencias.set(r.items),
+      error: () => undefined,
+    });
+    this.http.get<DiasCliente[]>('/api/rutas/dias', { params: { cliente: this.id() } }).subscribe({
+      next: ([d]) => this.dias.set(d ?? null),
       error: () => undefined,
     });
     this.http.get<Cliente>(`/api/clientes/${this.id()}`).subscribe({

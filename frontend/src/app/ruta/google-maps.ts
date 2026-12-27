@@ -13,7 +13,7 @@ export function comoLlegar(p: Parada): string {
 
 /** Un enlace por cada 10 paradas ubicadas. Cada tramo sale de donde esté el equipo al abrirlo. */
 export function tramos(paradas: Parada[]): string[] {
-  // Varios pedidos seguidos en el mismo lugar son una sola visita
+  // Varios clientes seguidos en el mismo lugar son una sola visita
   const ubicadas = paradas
     .filter((p) => p.latitud !== null)
     .map(coordenadas)
