@@ -194,6 +194,28 @@ export interface Pedido extends PedidoResumen {
   items: Linea[];
 }
 
+export interface Parada {
+  pedidoId: number;
+  estado: EstadoPedido;
+  fechaEntrega: string;
+  total: number;
+  clienteId: number;
+  cliente: string;
+  direccion: string;
+  telefono: string;
+  notas: string | null;
+  latitud: number | null;
+  longitud: number | null;
+  ventaId: number | null;
+}
+
+export interface Ruta {
+  fecha: string;
+  /** Primero lo entregado, después lo pendiente en el orden de visita. */
+  paradas: Parada[];
+  disponibles: Parada[];
+}
+
 export interface VentaResumen {
   id: number;
   fecha: string;

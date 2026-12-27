@@ -61,6 +61,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pedidos/pedido-form').then((m) => m.PedidoForm),
       },
       {
+        path: 'ruta',
+        title: 'Ruta',
+        loadComponent: () => import('./ruta/ruta').then((m) => m.RutaDelDia),
+      },
+      {
         path: 'ventas',
         title: 'Ventas',
         loadComponent: () => import('./ventas/ventas').then((m) => m.Ventas),

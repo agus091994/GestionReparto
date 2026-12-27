@@ -1,12 +1,12 @@
 import { afterNextRender, Component, DestroyRef, effect, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import * as L from 'leaflet';
 
+import { crearMapa } from './mapa';
+
 export interface Punto {
   lat: number;
   lng: number;
 }
-
-const ARGENTINA: L.LatLngTuple = [-36.5, -62];
 
 /** Muestra un punto en el mapa. Si es editable, se elige tocando el mapa. */
 @Component({
@@ -27,11 +27,7 @@ export class MapaPunto {
 
   constructor() {
     afterNextRender(() => {
-      this.mapa = L.map(this.elemento().nativeElement).setView(ARGENTINA, 4);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(this.mapa);
+      this.mapa = crearMapa(this.elemento().nativeElement);
       this.mapa.on('click', (e) => {
         if (this.editable()) {
           const { lat, lng } = e.latlng.wrap();

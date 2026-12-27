@@ -115,6 +115,7 @@ export class Marco {
     { ruta: '/', texto: 'Inicio' },
     { ruta: '/clientes', texto: this.sesion.esAdmin() ? 'Clientes' : 'Mis clientes' },
     { ruta: '/pedidos', texto: 'Pedidos' },
+    { ruta: '/ruta', texto: this.sesion.esAdmin() ? 'Rutas' : 'Mi ruta' },
     { ruta: '/ventas', texto: 'Ventas' },
     { ruta: '/cobros', texto: 'Cobros' },
     { ruta: '/deudores', texto: 'Deudores' },

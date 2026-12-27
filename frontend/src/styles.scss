@@ -143,3 +143,17 @@ dialog {
 }
 
 .suave { color: var(--tinta-suave); }
+
+// Leaflet crea estos elementos fuera de los componentes
+.numero-parada {
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 15px;
+  background: var(--primario);
+  color: #fff;
+  font: 700 .9rem system-ui, sans-serif;
+  box-shadow: 0 1px 4px rgb(20 39 46 / .5);
+
+  &.hecha { background: #6b7c82; }
+}
