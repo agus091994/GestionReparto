@@ -5,14 +5,15 @@ import { Router, RouterLink } from '@angular/router';
 import { MapaPunto } from '../compartido/mapa-punto';
 import { Saldo } from '../compartido/saldo';
 import { mensajeError } from '../core/errores';
-import { Cliente } from '../core/modelos';
+import { Cliente, Pagina, Transferencia } from '../core/modelos';
 import { Sesion } from '../core/sesion';
 import { HistorialCliente } from '../cuenta/historial-cliente';
 import { PagoDialogo } from '../cuenta/pago-dialogo';
+import { TransferirDialogo } from '../transferencias/transferir-dialogo';
 
 @Component({
   selector: 'app-cliente-ficha',
-  imports: [RouterLink, Saldo, MapaPunto, HistorialCliente, PagoDialogo],
+  imports: [RouterLink, Saldo, MapaPunto, HistorialCliente, PagoDialogo, TransferirDialogo],
   template: `
     @if (error()) {
       <p class="aviso-error" role="alert">{{ error() }}</p>
@@ -28,6 +29,9 @@ import { PagoDialogo } from '../cuenta/pago-dialogo';
             <a class="boton secundario" routerLink="/pedidos/nuevo" [queryParams]="{ cliente: c.id }">Nuevo pedido</a>
             <button type="button" class="boton secundario" (click)="pago().abrir()">Registrar pago</button>
             <a class="boton secundario" [routerLink]="['/clientes', c.id, 'editar']">Editar</a>
+            @if (!pendiente()) {
+              <button type="button" class="boton secundario" (click)="transferir().abrir([c])">Transferir</button>
+            }
             <button type="button" class="boton secundario" (click)="darDeBaja(c)">Dar de baja</button>
           } @else {
             <button type="button" class="boton" (click)="reactivar(c)">Reactivar</button>
@@ -37,6 +41,11 @@ import { PagoDialogo } from '../cuenta/pago-dialogo';
       @if (!c.activo) {
         <p class="suave">Este cliente está dado de baja.</p>
       }
+      @if (pendiente(); as t) {
+        <p class="aviso">
+          {{ t.a }} todavía no aceptó este cliente. <a routerLink="/transferencias">Ver transferencias</a>
+        </p>
+      }
       <p class="saldo"><app-saldo [valor]="c.saldo" /></p>
       <dl>
         <dt>Teléfono</dt>
@@ -45,7 +54,12 @@ import { PagoDialogo } from '../cuenta/pago-dialogo';
         <dd>{{ c.direccion }}</dd>
         @if (sesion.esAdmin()) {
           <dt>Vendedor</dt>
-          <dd>{{ c.vendedor }}</dd>
+          <dd>
+            {{ c.vendedor }}
+            @if (transferencias().length) {
+              (<a routerLink="/transferencias" [queryParams]="{ cliente: c.id }">ver transferencias</a>)
+            }
+          </dd>
         }
         @if (c.notas) {
           <dt>Notas</dt>
@@ -60,6 +74,7 @@ import { PagoDialogo } from '../cuenta/pago-dialogo';
       }
       <app-historial-cliente [clienteId]="c.id" />
       <app-pago-dialogo [cliente]="c" (registrado)="alPagar()" />
+      <app-transferir-dialogo (transferido)="cargar()" />
     } @else if (!error()) {
       <p class="suave">Cargando…</p>
     }
@@ -81,8 +96,11 @@ export class ClienteFicha implements OnInit {
   private readonly router = inject(Router);
   protected readonly sesion = inject(Sesion);
   protected readonly pago = viewChild.required(PagoDialogo);
+  protected readonly transferir = viewChild.required(TransferirDialogo);
   private readonly historial = viewChild(HistorialCliente);
   protected readonly cliente = signal<Cliente | null>(null);
+  protected readonly transferencias = signal<Transferencia[]>([]);
+  protected readonly pendiente = computed(() => this.transferencias().find((t) => t.estado === 'PENDIENTE'));
   protected readonly error = signal('');
   protected readonly punto = computed(() => {
     const c = this.cliente();
@@ -98,7 +116,11 @@ export class ClienteFicha implements OnInit {
     this.historial()?.recargar();
   }
 
-  private cargar(): void {
+  protected cargar(): void {
+    this.http.get<Pagina<Transferencia>>('/api/transferencias', { params: { cliente: this.id() } }).subscribe({
+      next: (r) => this.transferencias.set(r.items),
+      error: () => undefined,
+    });
     this.http.get<Cliente>(`/api/clientes/${this.id()}`).subscribe({
       next: (c) => this.cliente.set(c),
       error: (e) => this.error.set(mensajeError(e)),

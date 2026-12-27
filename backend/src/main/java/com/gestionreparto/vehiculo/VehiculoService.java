@@ -6,7 +6,6 @@ import com.gestionreparto.comun.errores.NegocioException;
 import com.gestionreparto.comun.idempotencia.Idempotencia;
 import com.gestionreparto.comun.seguridad.UsuarioActual;
 import com.gestionreparto.producto.ProductoRepository;
-import com.gestionreparto.usuario.Rol;
 import com.gestionreparto.usuario.Usuario;
 import com.gestionreparto.usuario.UsuarioRepository;
 import com.gestionreparto.vehiculo.VehiculoDtos.*;
@@ -151,8 +150,7 @@ public class VehiculoService {
         if (vendedorId == null) {
             return null;
         }
-        var vendedor = usuarios.findById(vendedorId)
-                .filter(u -> u.isActivo() && u.getRol() == Rol.VENDEDOR)
+        var vendedor = usuarios.vendedorActivo(vendedorId)
                 .orElseThrow(() -> NegocioException.invalido("El vendedor elegido no está disponible"));
         vehiculos.findByVendedorId(vendedorId).filter(v -> !v.getId().equals(vehiculoId)).ifPresent(v -> {
             throw NegocioException.conflicto(vendedor.getNombre() + " ya tiene asignado el vehículo " + v.getPatente());

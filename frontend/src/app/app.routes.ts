@@ -87,6 +87,11 @@ export const routes: Routes = [
         loadComponent: () => import('./cuenta/deudores').then((m) => m.Deudores),
       },
       {
+        path: 'transferencias',
+        title: 'Transferencias',
+        loadComponent: () => import('./transferencias/transferencias').then((m) => m.Transferencias),
+      },
+      {
         path: 'productos',
         title: 'Productos',
         loadComponent: () => import('./productos/productos').then((m) => m.Productos),

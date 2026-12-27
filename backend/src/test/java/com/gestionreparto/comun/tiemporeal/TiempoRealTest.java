@@ -5,6 +5,7 @@ import com.gestionreparto.cliente.Cliente;
 import com.gestionreparto.cliente.ClienteRepository;
 import com.gestionreparto.producto.Producto;
 import com.gestionreparto.producto.ProductoRepository;
+import com.gestionreparto.usuario.Rol;
 import com.gestionreparto.vehiculo.Vehiculo;
 import com.gestionreparto.vehiculo.VehiculoRepository;
 import java.lang.reflect.Type;
@@ -106,9 +107,35 @@ class TiempoRealTest extends PruebaIntegracion {
         assertThat(mensaje).contains("\"vendedor\":\"Beto\"", "\"producto\":\"Soda\"", "\"cantidad\":2");
     }
 
+    /** El pedido le llega al vendedor de destino y a nadie más. */
+    @Test
+    void elPaseDeUnClienteLeLlegaSoloAQuienLoRecibe() throws Exception {
+        var caro = crearUsuario("Caro", "caro-tr@test.com", Rol.VENDEDOR);
+        var dani = crearUsuario("Dani", "dani-tr@test.com", Rol.VENDEDOR);
+        var cliente = new Cliente(vendedor);
+        cliente.actualizar("Kiosco", "5491155551234", "Calle 1", null, null, null);
+        clientes.save(cliente);
+        var destino = new Oyente();
+        var ajeno = new Oyente();
+        conectar(token(caro), destino).subscribe("/user/queue/transferencias", destino);
+        conectar(token(dani), ajeno).subscribe("/user/queue/transferencias", ajeno);
+        var t = token(vendedor);
+        String mensaje = null;
+        for (int i = 0; i < 10 && mensaje == null; i++) {
+            var r = mvc.perform(con(t, post("/api/transferencias"),
+                            "{\"clienteId\":%d,\"vendedorId\":%d}".formatted(cliente.getId(), caro.getId()))
+                            .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isCreated()).andReturn();
+            mensaje = destino.mensajes.poll(1, TimeUnit.SECONDS);
+            var id = json.readTree(r.getResponse().getContentAsString()).get("id").asLong();
+            mvc.perform(con(t, post("/api/transferencias/" + id + "/cancelar"))).andExpect(status().isOk());
+        }
+        assertThat(mensaje).isEqualTo("{\"texto\":\"Beto te quiere pasar a Kiosco\"}");
+        assertThat(ajeno.mensajes.poll(300, TimeUnit.MILLISECONDS)).isNull();
+    }
+
     @Test
     void elVendedorNoPuedeEscucharCanalesDelAdmin() throws Exception {
-        for (var destino : new String[]{"/topic/admin/stock", "/topic/admin/alertas", "/topic/**", "/topic/admin", "/queue/x"}) {
+        for (var destino : new String[]{"/topic/admin/stock", "/topic/admin/alertas", "/topic/admin/transferencias", "/topic/**", "/topic/admin", "/queue/x"}) {
             var oyente = new Oyente();
             conectar(token(vendedor), oyente).subscribe(destino, oyente);
             oyente.cortada.get(5, TimeUnit.SECONDS);

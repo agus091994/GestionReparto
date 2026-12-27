@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
@@ -16,8 +16,8 @@ import { TiempoReal } from '../core/tiempo-real';
       <strong>Reparto</strong>
       <button type="button" class="menu" aria-controls="menu" [attr.aria-expanded]="abierto()" (click)="abierto.set(!abierto())">
         {{ abierto() ? 'Cerrar' : 'Menú' }}
-        @if (pendientes() && !abierto()) {
-          <span class="cuenta">{{ pendientes() }}<span class="oculto"> alertas pendientes</span></span>
+        @if (total() && !abierto()) {
+          <span class="cuenta">{{ total() }}<span class="oculto"> avisos pendientes</span></span>
         }
       </button>
       <nav id="menu" aria-label="Principal" [class.abierto]="abierto()" (click)="abierto.set(false)">
@@ -28,8 +28,8 @@ import { TiempoReal } from '../core/tiempo-real';
             ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{ exact: e.ruta === '/' }"
             >{{ e.texto }}
-            @if (e.ruta === '/alertas' && pendientes()) {
-              <span class="cuenta">{{ pendientes() }}<span class="oculto"> pendientes</span></span>
+            @if (cuentas()[e.ruta]; as cantidad) {
+              <span class="cuenta">{{ cantidad }}<span class="oculto"> pendientes</span></span>
             }
           </a>
         }
@@ -41,15 +41,15 @@ import { TiempoReal } from '../core/tiempo-real';
     }
     <main><router-outlet /></main>
     <div class="avisos" role="status">
-      @if (nueva(); as n) {
+      @if (aviso(); as a) {
         <div class="nueva">
-          <a [routerLink]="['/alertas', n.id]" (click)="nueva.set(null)">
+          <a [routerLink]="a.ruta" (click)="aviso.set(null)">
             <span>
-              <strong>Venta fuera de stock</strong><br />
-              {{ n.vendedor }} vendió {{ n.cantidad }} de {{ n.producto }} y figuraban {{ n.stock }}
+              <strong>{{ a.titulo }}</strong><br />
+              {{ a.texto }}
             </span>
           </a>
-          <button type="button" (click)="nueva.set(null)">Cerrar</button>
+          <button type="button" (click)="aviso.set(null)">Cerrar</button>
         </div>
       }
     </div>
@@ -102,11 +102,15 @@ export class Marco {
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
+  private readonly tiempoReal = inject(TiempoReal);
+  private readonly destruir = inject(DestroyRef);
 
   protected readonly error = signal('');
   protected readonly abierto = signal(false);
-  protected readonly pendientes = signal(0);
-  protected readonly nueva = signal<AlertasCambio['nuevas'][number] | null>(null);
+  /** Avisos sin atender, por enlace del menú. */
+  protected readonly cuentas = signal<Record<string, number>>({});
+  protected readonly total = computed(() => Object.values(this.cuentas()).reduce((a, b) => a + b, 0));
+  protected readonly aviso = signal<{ titulo: string; texto: string; ruta: string } | null>(null);
   protected readonly enlaces = computed(() => [
     { ruta: '/', texto: 'Inicio' },
     { ruta: '/clientes', texto: this.sesion.esAdmin() ? 'Clientes' : 'Mis clientes' },
@@ -114,6 +118,7 @@ export class Marco {
     { ruta: '/ventas', texto: 'Ventas' },
     { ruta: '/cobros', texto: 'Cobros' },
     { ruta: '/deudores', texto: 'Deudores' },
+    { ruta: '/transferencias', texto: 'Transferencias' },
     { ruta: '/productos', texto: 'Productos' },
     ...(this.sesion.esAdmin() 
       ? [
@@ -125,24 +130,48 @@ export class Marco {
   ]);
 
   constructor() {
-    if (this.sesion.esAdmin()) {
-      // Pide la cantidad también al abrir, por si el canal en vivo no conecta
-      this.contarPendientes();
-      inject(TiempoReal)
-        .escuchar<AlertasCambio>('/topic/admin/alertas')
-        .pipe(takeUntilDestroyed())
-        .subscribe((cambio) => {
-          if (cambio?.nuevas.length) this.nueva.set(cambio.nuevas[0]);
-          this.contarPendientes();
-        });
+    const admin = this.sesion.esAdmin();
+    if (admin) {
+      this.escuchar<AlertasCambio>('/topic/admin/alertas', '/alertas', '/api/alertas/pendientes', ({ nuevas: [n] }) =>
+        n
+          ? {
+              titulo: 'Venta fuera de stock',
+              texto: `${n.vendedor} vendió ${n.cantidad} de ${n.producto} y figuraban ${n.stock}`,
+              ruta: `/alertas/${n.id}`,
+            }
+          : null,
+      );
     }
+    this.escuchar<{ texto: string | null }>(
+      admin ? '/topic/admin/transferencias' : '/user/queue/transferencias',
+      '/transferencias',
+      '/api/transferencias/avisos',
+      ({ texto }) => (texto ? { titulo: 'Transferencia de clientes', texto, ruta: '/transferencias' } : null),
+    );
   }
 
-  private contarPendientes(): void {
-    this.http.get<{ cantidad: number }>('/api/alertas/pendientes').subscribe({
-      next: (r) => this.pendientes.set(r.cantidad),
-      error: () => undefined,
-    });
+  /** Muestra cada aviso del canal y mantiene al día la cantidad del menú. */
+  private escuchar<T>(
+    canal: string,
+    ruta: string,
+    url: string,
+    armar: (mensaje: T) => { titulo: string; texto: string; ruta: string } | null,
+  ): void {
+    const contar = () =>
+      this.http.get<{ cantidad: number }>(url).subscribe({
+        next: (r) => this.cuentas.update((c) => ({ ...c, [ruta]: r.cantidad })),
+        error: () => undefined,
+      });
+    // También al abrir, por si el canal en vivo no conecta
+    contar();
+    this.tiempoReal
+      .escuchar<T>(canal)
+      .pipe(takeUntilDestroyed(this.destruir))
+      .subscribe((mensaje) => {
+        const aviso = mensaje && armar(mensaje);
+        if (aviso) this.aviso.set(aviso);
+        contar();
+      });
   }
 
   protected salir(): void {

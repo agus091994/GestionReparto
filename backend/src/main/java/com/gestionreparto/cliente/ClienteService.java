@@ -5,7 +5,6 @@ import com.gestionreparto.comun.Pagina;
 import com.gestionreparto.comun.Texto;
 import com.gestionreparto.comun.errores.NegocioException;
 import com.gestionreparto.comun.seguridad.UsuarioActual;
-import com.gestionreparto.usuario.Rol;
 import com.gestionreparto.usuario.Usuario;
 import com.gestionreparto.usuario.UsuarioRepository;
 import java.math.BigDecimal;
@@ -66,6 +65,9 @@ public class ClienteService {
         if (clientes.tienePedidosPendientes(id)) {
             throw NegocioException.conflicto("No se puede dar de baja: el cliente tiene pedidos pendientes");
         }
+        if (clientes.tieneTransferenciaPendiente(id)) {
+            throw NegocioException.conflicto("No se puede dar de baja: el cliente tiene una transferencia esperando respuesta");
+        }
         cliente.setActivo(false);
     }
 
@@ -104,8 +106,7 @@ public class ClienteService {
         if (datos.vendedorId() == null) {
             throw NegocioException.invalido("Elegí el vendedor asignado");
         }
-        return usuarios.findById(datos.vendedorId())
-                .filter(u -> u.isActivo() && u.getRol() == Rol.VENDEDOR)
+        return usuarios.vendedorActivo(datos.vendedorId())
                 .orElseThrow(() -> NegocioException.invalido("El vendedor elegido no está disponible"));
     }
 

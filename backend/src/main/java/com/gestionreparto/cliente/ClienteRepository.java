@@ -26,6 +26,9 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     @Query(value = "SELECT EXISTS (SELECT 1 FROM pedido WHERE cliente_id = :id AND estado = 'PENDIENTE')", nativeQuery = true)
     boolean tienePedidosPendientes(Long id);
 
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM transferencia WHERE cliente_id = :id AND estado = 'PENDIENTE')", nativeQuery = true)
+    boolean tieneTransferenciaPendiente(Long id);
+
     /** Llamarlo antes de leer el cliente en la transacción: si ya está cargado, no refresca sus datos. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Cliente c where c.id = :id")

@@ -133,6 +133,28 @@ export interface AlertasCambio {
   nuevas: { id: number; vendedor: string; producto: string; stock: number; cantidad: number }[];
 }
 
+export type EstadoTransferencia = 'PENDIENTE' | 'ACEPTADA' | 'RECHAZADA' | 'CANCELADA';
+
+export interface Transferencia {
+  id: number;
+  clienteId: number;
+  cliente: string;
+  deId: number;
+  de: string;
+  aId: number;
+  a: string;
+  hechaPor: string;
+  motivo: string | null;
+  estado: EstadoTransferencia;
+  fecha: string;
+  resueltaEn: string | null;
+  resueltaPor: string | null;
+  /** Estos tres, solo mientras está pendiente. */
+  direccion: string | null;
+  saldo: number | null;
+  pedidosPendientes: number | null;
+}
+
 export interface Diferencia {
   vendedorId: number;
   vendedor: string;
