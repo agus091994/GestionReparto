@@ -86,6 +86,23 @@ class TiempoRealTest extends PruebaIntegracion {
     }
 
     @Test
+    void elAdminSeEnteraDeCadaCobro() throws Exception {
+        var cliente = new Cliente(vendedor);
+        cliente.actualizar("Kiosco", "5491155551234", "Calle 1", null, null, null);
+        clientes.save(cliente);
+        var oyente = new Oyente();
+        conectar(token(admin), oyente).subscribe("/topic/admin/cuenta", oyente);
+        var t = token(vendedor);
+        String mensaje = null;
+        for (int i = 0; i < 10 && mensaje == null; i++) {
+            mvc.perform(con(t, post("/api/pagos"), "{\"clienteId\":%d,\"importe\":5}".formatted(cliente.getId()))
+                    .header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isCreated());
+            mensaje = oyente.mensajes.poll(1, TimeUnit.SECONDS);
+        }
+        assertThat(mensaje).isEqualTo("{\"clienteId\":" + cliente.getId() + "}");
+    }
+
+    @Test
     void elAdminRecibeLaAlertaDeUnaVentaFueraDeStock() throws Exception {
         vehiculos.save(new Vehiculo("AB123CD", null, vendedor));
         var soda = productos.save(new Producto("Soda", null, BigDecimal.TEN));
@@ -135,7 +152,7 @@ class TiempoRealTest extends PruebaIntegracion {
 
     @Test
     void elVendedorNoPuedeEscucharCanalesDelAdmin() throws Exception {
-        for (var destino : new String[]{"/topic/admin/stock", "/topic/admin/alertas", "/topic/admin/transferencias", "/topic/**", "/topic/admin", "/queue/x"}) {
+        for (var destino : new String[]{"/topic/admin/stock", "/topic/admin/alertas", "/topic/admin/cuenta", "/topic/admin/transferencias", "/topic/**", "/topic/admin", "/queue/x"}) {
             var oyente = new Oyente();
             conectar(token(vendedor), oyente).subscribe(destino, oyente);
             oyente.cortada.get(5, TimeUnit.SECONDS);

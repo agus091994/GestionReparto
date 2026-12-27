@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
 import { conRol, conSesion, sinSesion } from './core/guards';
+import { Sesion } from './core/sesion';
 
 export const routes: Routes = [
   {
@@ -14,6 +16,13 @@ export const routes: Routes = [
     canActivate: [conSesion],
     loadComponent: () => import('./compartido/marco').then((m) => m.Marco),
     children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Panel',
+        canMatch: [() => inject(Sesion).esAdmin()],
+        loadComponent: () => import('./panel/panel').then((m) => m.PanelEnVivo),
+      },
       {
         path: '',
         pathMatch: 'full',

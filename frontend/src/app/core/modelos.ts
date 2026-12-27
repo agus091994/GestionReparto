@@ -251,6 +251,33 @@ export interface Faltante {
   cantidad: number;
 }
 
+export interface Actividad {
+  vendedorId: number;
+  vendedor: string;
+  ventas: number;
+  vendido: number;
+  cobrado: number;
+  /** Última venta o cobro del día. Null si todavía no visitó a nadie. */
+  visita: string | null;
+  clienteId: number | null;
+  cliente: string | null;
+  direccion: string | null;
+  latitud: number | null;
+  longitud: number | null;
+}
+
+export interface Panel {
+  fecha: string;
+  cantidadVentas: number;
+  vendido: number;
+  cobrado: number;
+  deudaTotal: number;
+  alertasPendientes: number;
+  ultimasVentas: VentaResumen[];
+  vendedores: Actividad[];
+  vehiculos: { id: number; patente: string; vendedor: string | null; items: StockProducto[] }[];
+}
+
 export interface Pago {
   id: number;
   fecha: string;

@@ -81,7 +81,7 @@ import { TiempoReal } from '../core/tiempo-real';
     }
     a.activo { font-weight: 700; box-shadow: inset 0 -3px #e8a33d; }
     .menu { display: none; }
-    @media (max-width: 62rem) {
+    @media (max-width: 78rem) {
       header { flex-wrap: wrap; gap: 0; padding: 0 .25rem; }
       header > strong { padding-left: .75rem; }
       .menu { display: inline-flex; margin-left: auto; }
@@ -112,7 +112,7 @@ export class Marco {
   protected readonly total = computed(() => Object.values(this.cuentas()).reduce((a, b) => a + b, 0));
   protected readonly aviso = signal<{ titulo: string; texto: string; ruta: string } | null>(null);
   protected readonly enlaces = computed(() => [
-    { ruta: '/', texto: 'Inicio' },
+    { ruta: '/', texto: this.sesion.esAdmin() ? 'Panel' : 'Inicio' },
     { ruta: '/clientes', texto: this.sesion.esAdmin() ? 'Clientes' : 'Mis clientes' },
     { ruta: '/pedidos', texto: 'Pedidos' },
     { ruta: '/ruta', texto: this.sesion.esAdmin() ? 'Rutas' : 'Mi ruta' },

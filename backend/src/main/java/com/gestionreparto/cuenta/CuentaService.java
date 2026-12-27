@@ -10,6 +10,7 @@ import com.gestionreparto.cuenta.CuentaDtos.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -27,16 +28,22 @@ public class CuentaService {
             FROM pago p JOIN cliente c ON c.id = p.cliente_id JOIN usuario u ON u.id = p.vendedor_id
             """;
 
+    public record SaldoCambio(Long clienteId) {
+    }
+
     private final JdbcClient jdbc;
     private final ClienteService clientes;
     private final Idempotencia idempotencia;
     private final Fechas fechas;
+    private final ApplicationEventPublisher eventos;
 
-    public CuentaService(JdbcClient jdbc, ClienteService clientes, Idempotencia idempotencia, Fechas fechas) {
+    public CuentaService(JdbcClient jdbc, ClienteService clientes, Idempotencia idempotencia, Fechas fechas,
+                         ApplicationEventPublisher eventos) {
         this.jdbc = jdbc;
         this.clientes = clientes;
         this.idempotencia = idempotencia;
         this.fechas = fechas;
+        this.eventos = eventos;
     }
 
     public PagoRespuesta pagar(DatosPago datos, UUID clave, UsuarioActual actual) {
@@ -72,6 +79,7 @@ public class CuentaService {
                         VALUES (:cliente, :tipo, :importe, :saldo, :venta, :pago, :usuario)""")
                 .param("cliente", clienteId).param("tipo", tipo.name()).param("importe", importe).param("saldo", saldo)
                 .param("venta", ventaId).param("pago", pagoId).param("usuario", usuarioId).update();
+        eventos.publishEvent(new SaldoCambio(clienteId));
     }
 
     /** Solo pagos sueltos: el de una venta se anula junto con ella. */
