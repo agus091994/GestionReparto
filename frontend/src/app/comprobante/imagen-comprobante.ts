@@ -41,7 +41,7 @@ export class ImagenComprobante {
     const util = ANCHO - MARGEN * 2;
     g.textBaseline = 'top';
 
-    const preparar = ({ tamano, color = '#14272e', negrita }: Estilo) => {
+    const preparar = ({ tamano, color = '#1b1c1a', negrita }: Estilo) => {
       g.font = `${negrita ? 700 : 400} ${tamano}px ${FUENTE}`;
       g.fillStyle = color;
     };
@@ -67,13 +67,13 @@ export class ImagenComprobante {
     const separador = () => {
       y += 12;
       if (pintar) {
-        g.fillStyle = '#d5dedc';
+        g.fillStyle = '#dec0b8';
         g.fillRect(MARGEN, y, util, 1);
       }
       y += 14;
     };
 
-    parrafo(c.negocio, { tamano: 28, negrita: true, color: '#0b5c63' });
+    parrafo(c.negocio, { tamano: 28, negrita: true, color: '#973311' });
     y += 4;
     parrafo(`${c.titulo} N° ${c.numero}`, { tamano: 20, negrita: true });
     y += 6;
@@ -81,7 +81,7 @@ export class ImagenComprobante {
     separador();
     for (const item of c.items) {
       fila(item.producto, pesos((item.cantidad * Math.round(item.precio * 100)) / 100), { tamano: 18 });
-      parrafo(`${item.cantidad} x ${pesos(item.precio)}`, { tamano: 15, color: '#52666e' });
+      parrafo(`${item.cantidad} x ${pesos(item.precio)}`, { tamano: 15, color: '#57423c' });
       y += 6;
     }
     separador();
@@ -90,7 +90,7 @@ export class ImagenComprobante {
       y += 4;
     });
     separador();
-    parrafo(LEYENDA, { tamano: 14, color: '#52666e' });
+    parrafo(LEYENDA, { tamano: 14, color: '#57423c' });
     return Math.ceil(y + MARGEN - 8);
   }
 }

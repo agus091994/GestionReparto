@@ -32,6 +32,8 @@
             ],
             "styles": [
               "node_modules/leaflet/dist/leaflet.css",
+              "node_modules/@fontsource-variable/outfit/wght.css",
+              "node_modules/@fontsource-variable/hanken-grotesk/wght.css",
               "src/styles.scss"
             ],
             "allowedCommonJsDependencies": [

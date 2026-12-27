@@ -18,8 +18,8 @@ describe('Marco', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: Sesion, useValue: { esAdmin: signal(admin) } },
-        { provide: TiempoReal, useValue: { escuchar: (c: string) => (canales[c] = new Subject()) } },
+        { provide: Sesion, useValue: { esAdmin: signal(admin), usuario: signal({ nombre: 'Ana Gómez', rol: admin ? 'ADMIN' : 'VENDEDOR' }) } },
+        { provide: TiempoReal, useValue: { conectado: signal(true), escuchar: (c: string) => (canales[c] = new Subject()) } },
       ],
     });
     const fixture = TestBed.createComponent(Marco);
@@ -40,6 +40,22 @@ describe('Marco', () => {
     expect(html.querySelector('[role=status] a')!.getAttribute('href')).toBe('/alertas/9');
     expect(html.querySelector('nav a[href="/alertas"] .cuenta')!.textContent).toContain('1');
     expect(html.querySelector('.menu .cuenta')!.textContent).toContain('3');
+  });
+
+  it('despliega de a un menú y lo cierra con Escape', async () => {
+    const fixture = await abrir(true);
+    const html: HTMLElement = fixture.nativeElement;
+    expect(html.querySelector('.avatar')!.textContent).toBe('AG');
+    const abiertos = async () => {
+      await fixture.whenStable();
+      return [...html.querySelectorAll('.opciones.abierto')].map((e) => e.id);
+    };
+    html.querySelector<HTMLElement>('.mas')!.click();
+    expect(await abiertos()).toEqual(['mas']);
+    html.querySelector<HTMLElement>('.usuario button')!.click();
+    expect(await abiertos()).toEqual(['cuenta']);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(await abiertos()).toEqual([]);
   });
 
   it('al vendedor le avisa los pases que recibe, y no escucha alertas', async () => {

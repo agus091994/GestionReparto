@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -13,13 +14,17 @@ const venta = (id: number) => ({
   fueraDeStock: false, anuladaEn: null,
 });
 const panel = (ventas: number[]) => ({
-  fecha: hoy(), cantidadVentas: ventas.length, vendido: 10 * ventas.length, cobrado: 0, deudaTotal: 0, alertasPendientes: 0,
+  fecha: hoy(), cantidadVentas: ventas.length, vendido: 10 * ventas.length, cobrado: 0, deudaTotal: 0, clientesConDeuda: 0, alertasPendientes: 0,
   ultimasVentas: ventas.map(venta),
   vendedores: [
-    { vendedorId: 1, vendedor: 'Beto', ventas: 1, vendido: 10, cobrado: 0, visita: '2026-12-27T15:00:00Z', clienteId: 1, cliente: 'Kiosco', direccion: 'Calle Ñ 1', latitud: -34.6, longitud: -58.4 },
-    { vendedorId: 2, vendedor: 'Caro', ventas: 0, vendido: 0, cobrado: 0, visita: null, clienteId: null, cliente: null, direccion: null, latitud: null, longitud: null },
+    { vendedorId: 1, vendedor: 'Beto', ventas: 1, vendido: 10, cobrado: 0, visita: '2026-12-27T15:00:00Z', clienteId: 1, cliente: 'Kiosco', direccion: 'Calle Ñ 1', latitud: -34.6, longitud: -58.4, vehiculo: 'Furgón 02', alertas: 1 },
+    { vendedorId: 2, vendedor: 'Caro', ventas: 0, vendido: 0, cobrado: 0, visita: null, clienteId: null, cliente: null, direccion: null, latitud: null, longitud: null, vehiculo: null, alertas: 0 },
   ],
-  vehiculos: [{ id: 1, patente: 'AB123CD', vendedor: 'Beto', items: [{ productoId: 1, producto: 'Soda', cantidad: -3 }] }],
+  vehiculos: [{ id: 1, patente: 'AB123CD', descripcion: 'Furgón 02', vendedor: 'Beto', items: [{ productoId: 1, producto: 'Soda', cantidad: -3 }] }],
+  alertas: [
+    { id: 9, fecha: '2026-12-27T15:00:00Z', cliente: 'Kiosco', vendedor: 'Beto', vehiculoId: 1, vehiculo: 'AB123CD', producto: 'Soda', stockPrevio: 2, cantidad: 5, diferencia: -3, motivo: null },
+  ],
+  transferencias: [{ id: 3, cliente: 'Bar', de: 'Beto', a: 'Caro', saldo: 4500 }],
 });
 
 describe('PanelEnVivo', () => {
@@ -41,7 +46,7 @@ describe('PanelEnVivo', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: TiempoReal, useValue: { escuchar: (c: string) => (canales[c] = new Subject()) } },
+        { provide: TiempoReal, useValue: { conectado: signal(true), escuchar: (c: string) => (canales[c] = new Subject()) } },
       ],
     });
     fixture = TestBed.createComponent(PanelEnVivo);
@@ -54,8 +59,11 @@ describe('PanelEnVivo', () => {
   it('muestra visitas con su lugar y el stock en negativo', async () => {
     expect((await responder([4])).get('fecha')).toBe(hoy());
     expect(html.querySelector('a[href*="google"]')!.getAttribute('href')).toContain('query=-34.6%2C-58.4');
-    expect(html.textContent).toContain('Sin visitas este día');
-    expect(html.textContent).toContain('1 en negativo');
+    expect(html.textContent).toContain('Sin visitas');
+    expect(html.textContent).toContain('Negativo');
+    expect(html.textContent).toContain('Figuraban 2 u., vendió 5 u. Sin motivo ingresado.');
+    expect(html.querySelector('a[href="/alertas/9"]')!.textContent).toContain('Resolver ajuste');
+    expect(html.textContent).toContain('(deuda $4.500) a Caro');
     expect(html.querySelectorAll('.nueva').length).toBe(0);
   });
 

@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { Client } from '@stomp/stompjs';
 import { filter, Observable, shareReplay, switchMap } from 'rxjs';
 
@@ -9,6 +9,9 @@ import { Sesion } from './sesion';
 export class TiempoReal {
   private readonly sesion = inject(Sesion);
 
+  private readonly enLinea = signal(false);
+  readonly conectado = this.enLinea.asReadonly();
+
   /** Emite el cliente en cada conexión, también al reconectar. */
   private readonly conexion = new Observable<Client>((salida) => {
     const cliente = new Client({
@@ -18,10 +21,17 @@ export class TiempoReal {
         const token = await this.sesion.tokenVigente().catch(() => this.sesion.token);
         cliente.connectHeaders = { Authorization: `Bearer ${token}` };
       },
-      onConnect: () => salida.next(cliente),
+      onConnect: () => {
+        this.enLinea.set(true);
+        salida.next(cliente);
+      },
+      onWebSocketClose: () => this.enLinea.set(false),
     });
     cliente.activate();
-    return () => void cliente.deactivate();
+    return () => {
+      this.enLinea.set(false);
+      void cliente.deactivate();
+    };
   }).pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
   /**

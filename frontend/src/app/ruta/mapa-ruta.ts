@@ -42,7 +42,7 @@ export class MapaRuta {
     this.capa?.remove();
     this.capa = L.layerGroup().addTo(this.mapa);
     if (!puntos.length) return;
-    L.polyline(puntos, { color: '#0b5c63', weight: 3, opacity: 0.7, dashArray: '6 8' }).addTo(this.capa);
+    L.polyline(puntos, { color: '#973311', weight: 3, opacity: 0.7, dashArray: '6 8' }).addTo(this.capa);
     for (const p of puntos) {
       const globo = document.createElement('span');
       globo.textContent = `${p.numero}. ${p.nombre}`;

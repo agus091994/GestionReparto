@@ -3,14 +3,15 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router } from '@angular/router';
 
 import { mensajeError } from '../core/errores';
+import { Icono } from '../compartido/icono';
 import { Sesion } from '../core/sesion';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [Icono, ReactiveFormsModule],
   template: `
     <main>
-      <h1>Gestión de Reparto</h1>
+      <h1><span class="logo"><app-icono nombre="camion" /></span>GestionReparto</h1>
       <form class="formulario" [formGroup]="form" (ngSubmit)="ingresar()">
         <label class="campo">
           Email
@@ -39,7 +40,9 @@ import { Sesion } from '../core/sesion';
       margin: auto;
       padding: 1.5rem;
     }
-    h1 { font-size: 1.9rem; color: var(--primario); }
+    h1 { display: flex; align-items: center; gap: .75rem; font-weight: 600; font-size: 1.75rem; }
+    .logo { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--primario); color: #fff; }
+    form { padding: 1.5rem; background: var(--panel); border: 1px solid var(--linea); border-radius: 12px; }
   `,
 })
 export class Login {

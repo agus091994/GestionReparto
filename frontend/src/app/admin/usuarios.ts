@@ -11,7 +11,7 @@ import { Sesion } from '../core/sesion';
   imports: [ReactiveFormsModule],
   template: `
     <div class="cabecera">
-      <h1>Usuarios</h1>
+      <h1>Vendedores y usuarios</h1>
       <button type="button" class="boton" (click)="abrir(null)">Nuevo usuario</button>
     </div>
 

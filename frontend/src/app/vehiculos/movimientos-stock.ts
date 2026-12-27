@@ -52,7 +52,7 @@ const TIPOS: Record<TipoMovimiento, string> = {
   styles: `
     :host { display: grid; gap: .6rem; }
     li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1rem; }
-    .marcado { background: #fdf0d8; }
+    .marcado { background: var(--amarillo-suave); }
     a { color: var(--primario); }
     .boton { justify-self: start; }
   `,

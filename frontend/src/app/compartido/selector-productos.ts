@@ -63,11 +63,11 @@ export type Cantidades = Record<number, number>;
     .datos { display: grid; flex: 1 1 7rem; line-height: 1.35; overflow-wrap: anywhere; }
     .stock { font-size: .9rem; }
     .pasos { display: flex; margin-left: auto; }
-    .pasos button, .pasos input { width: 44px; height: 48px; border: 1px solid #8a9b9f; background: #fff; color: inherit; font: inherit; font-size: 1.15rem; text-align: center; }
+    .pasos button, .pasos input { width: 44px; height: var(--toque); border: 1px solid var(--borde-campo); background: #fff; color: inherit; font: inherit; font-size: 1.15rem; text-align: center; }
     .pasos button { cursor: pointer; color: var(--primario); font-weight: 700; }
     .pasos button:first-child { border-radius: var(--radio) 0 0 var(--radio); }
     .pasos button:last-child { border-radius: 0 var(--radio) var(--radio) 0; }
-    .pasos button:disabled { color: #8a9b9f; cursor: default; }
+    .pasos button:disabled { color: var(--borde-campo); cursor: default; }
     .pasos input { width: 3.5rem; border-inline: 0; appearance: textfield; }
     .pasos input::-webkit-inner-spin-button { appearance: none; }
   `,

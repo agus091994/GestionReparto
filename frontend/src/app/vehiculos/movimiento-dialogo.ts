@@ -80,7 +80,7 @@ const AYUDA: Record<Tipo, string> = {
     ul { max-height: 40dvh; margin: 0; padding: 0; overflow-y: auto; list-style: none; border-block: 1px solid var(--linea); }
     li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .25rem; }
     li label { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    li input { width: 6rem; min-height: 48px; padding: 0 .6rem; border: 1px solid #8a9b9f; border-radius: var(--radio); font: inherit; text-align: right; }
+    li input { width: 6rem; min-height: var(--toque); padding: 0 .6rem; border: 1px solid var(--borde-campo); border-radius: var(--radio); font: inherit; text-align: right; }
   `,
 })
 export class MovimientoDialogo {

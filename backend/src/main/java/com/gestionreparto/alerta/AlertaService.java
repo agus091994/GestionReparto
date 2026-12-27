@@ -152,6 +152,15 @@ public class AlertaService {
                 .query(AlertaRespuesta.class).list(), POR_PAGINA);
     }
 
+    /** Las últimas sin resolver, de un vendedor o de todos. */
+    @Transactional(readOnly = true)
+    public List<AlertaRespuesta> pendientesDe(Long vendedorId, int limite) {
+        return jdbc.sql(CONSULTA + """
+                        WHERE a.resuelta_en IS NULL AND (CAST(:vendedor AS BIGINT) IS NULL OR v.vendedor_id = :vendedor)
+                        ORDER BY a.id DESC LIMIT :limite""")
+                .param("vendedor", vendedorId).param("limite", limite).query(AlertaRespuesta.class).list();
+    }
+
     @Transactional(readOnly = true)
     public Pendientes pendientes() {
         return new Pendientes(jdbc.sql("SELECT count(*) FROM alerta_stock WHERE resuelta_en IS NULL")

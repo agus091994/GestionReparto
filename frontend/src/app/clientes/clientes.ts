@@ -117,7 +117,7 @@ import { TransferirDialogo } from '../transferencias/transferir-dialogo';
     :host { display: grid; gap: 1.25rem; }
     .filtros { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; }
     .filtros .campo { flex: 1 1 14rem; }
-    .barra { position: sticky; top: 56px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem 1rem; background: var(--primario-suave); border-radius: var(--radio); }
+    .barra { position: sticky; top: var(--alto-cabecera); display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem 1rem; background: var(--primario-suave); border-radius: var(--radio); }
     li { display: flex; align-items: center; }
     li > input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0 0 0 1rem; accent-color: var(--primario); }
     li a { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 1rem; color: inherit; text-decoration: none; }

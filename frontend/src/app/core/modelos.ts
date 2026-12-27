@@ -264,6 +264,9 @@ export interface Actividad {
   direccion: string | null;
   latitud: number | null;
   longitud: number | null;
+  vehiculo: string | null;
+  /** Sin resolver, ahora. */
+  alertas: number;
 }
 
 export interface Panel {
@@ -272,10 +275,14 @@ export interface Panel {
   vendido: number;
   cobrado: number;
   deudaTotal: number;
+  clientesConDeuda: number;
   alertasPendientes: number;
   ultimasVentas: VentaResumen[];
   vendedores: Actividad[];
-  vehiculos: { id: number; patente: string; vendedor: string | null; items: StockProducto[] }[];
+  vehiculos: { id: number; patente: string; descripcion: string | null; vendedor: string | null; items: StockProducto[] }[];
+  /** Las últimas sin resolver. */
+  alertas: Alerta[];
+  transferencias: Transferencia[];
 }
 
 export interface Pago {

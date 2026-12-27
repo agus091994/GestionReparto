@@ -1,9 +1,11 @@
 package com.gestionreparto.panel;
 
+import com.gestionreparto.alerta.AlertaService;
 import com.gestionreparto.comun.Fechas;
 import com.gestionreparto.comun.seguridad.UsuarioActual;
 import com.gestionreparto.cuenta.CuentaService.SaldoCambio;
 import com.gestionreparto.panel.PanelDtos.*;
+import com.gestionreparto.transferencia.TransferenciaService;
 import com.gestionreparto.vehiculo.VehiculoDtos.StockRespuesta;
 import com.gestionreparto.venta.VentaService;
 import java.math.BigDecimal;
@@ -22,15 +24,24 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class PanelService {
 
     private static final int ULTIMAS = 10;
+    private static final int ALERTAS = 5;
+
+    private record Deuda(BigDecimal total, long clientes) {
+    }
 
     private final JdbcClient jdbc;
     private final VentaService ventas;
+    private final AlertaService alertas;
+    private final TransferenciaService transferencias;
     private final Fechas fechas;
     private final SimpMessagingTemplate mensajes;
 
-    public PanelService(JdbcClient jdbc, VentaService ventas, Fechas fechas, SimpMessagingTemplate mensajes) {
+    public PanelService(JdbcClient jdbc, VentaService ventas, AlertaService alertas,
+                        TransferenciaService transferencias, Fechas fechas, SimpMessagingTemplate mensajes) {
         this.jdbc = jdbc;
         this.ventas = ventas;
+        this.alertas = alertas;
+        this.transferencias = transferencias;
         this.fechas = fechas;
         this.mensajes = mensajes;
     }
@@ -47,10 +58,12 @@ public class PanelService {
         var fecha = dia == null ? fechas.hoy() : dia;
         var vendedores = actividad(fecha, vendedorId);
         var ultimas = ventas.listar(vendedorId, fecha, fecha, 0, admin).items().stream().limit(ULTIMAS).toList();
+        var deuda = deuda(vendedorId);
         return new Panel(fecha, vendedores.stream().mapToLong(Actividad::ventas).sum(),
                 vendedores.stream().map(Actividad::vendido).reduce(BigDecimal.ZERO, BigDecimal::add),
                 vendedores.stream().map(Actividad::cobrado).reduce(BigDecimal.ZERO, BigDecimal::add),
-                deuda(vendedorId), alertas(vendedorId), ultimas, vendedores, vehiculos(vendedorId));
+                deuda.total(), deuda.clientes(), alertas(vendedorId), ultimas, vendedores, vehiculos(vendedorId),
+                alertas.pendientesDe(vendedorId, ALERTAS), transferencias.pendientesDe(vendedorId));
     }
 
     /** Todos los vendedores activos, y cualquier otro usuario que haya vendido o cobrado ese día. */
@@ -73,8 +86,12 @@ public class PanelService {
                         )
                         SELECT u.id AS vendedor_id, u.nombre AS vendedor, COALESCE(ve.cantidad, 0) AS ventas,
                                COALESCE(ve.total, 0) AS vendido, COALESCE(co.total, 0) AS cobrado,
-                               vi.cliente_id, c.nombre AS cliente, c.direccion, vi.fecha AS visita, vi.latitud, vi.longitud
+                               vi.cliente_id, c.nombre AS cliente, c.direccion, vi.fecha AS visita, vi.latitud, vi.longitud,
+                               COALESCE(NULLIF(vh.descripcion, ''), vh.patente) AS vehiculo,
+                               (SELECT count(*) FROM alerta_stock a JOIN venta v ON v.id = a.venta_id
+                                WHERE a.resuelta_en IS NULL AND v.vendedor_id = u.id) AS alertas
                         FROM usuario u
+                        LEFT JOIN vehiculo vh ON vh.vendedor_id = u.id
                         LEFT JOIN ventas ve ON ve.vendedor_id = u.id
                         LEFT JOIN cobros co ON co.vendedor_id = u.id
                         -- Un administrador que registra un pago no visitó al cliente
@@ -87,11 +104,11 @@ public class PanelService {
                 .query(Actividad.class).list();
     }
 
-    private BigDecimal deuda(Long vendedorId) {
+    private Deuda deuda(Long vendedorId) {
         return jdbc.sql("""
-                        SELECT COALESCE(sum(saldo), 0) FROM cliente
+                        SELECT COALESCE(sum(saldo), 0) AS total, count(*) AS clientes FROM cliente
                         WHERE saldo > 0 AND (CAST(:vendedor AS BIGINT) IS NULL OR vendedor_id = :vendedor)""")
-                .param("vendedor", vendedorId).query(BigDecimal.class).single();
+                .param("vendedor", vendedorId).query(Deuda.class).single();
     }
 
     private long alertas(Long vendedorId) {
@@ -102,11 +119,13 @@ public class PanelService {
     }
 
     private List<StockVehiculo> vehiculos(Long vendedorId) {
-        record Fila(Long id, String patente, String vendedor, Long productoId, String producto, Integer cantidad) {
+        record Fila(Long id, String patente, String descripcion, String vendedor, Long productoId, String producto,
+                    Integer cantidad) {
         }
         var vehiculos = new LinkedHashMap<Long, StockVehiculo>();
         jdbc.sql("""
-                        SELECT v.id, v.patente, u.nombre AS vendedor, p.id AS producto_id, p.nombre AS producto, s.cantidad
+                        SELECT v.id, v.patente, NULLIF(v.descripcion, '') AS descripcion, u.nombre AS vendedor,
+                               p.id AS producto_id, p.nombre AS producto, s.cantidad
                         FROM vehiculo v
                         LEFT JOIN usuario u ON u.id = v.vendedor_id
                         LEFT JOIN stock_vehiculo s ON s.vehiculo_id = v.id AND s.cantidad <> 0
@@ -114,7 +133,8 @@ public class PanelService {
                         WHERE v.activo AND (CAST(:vendedor AS BIGINT) IS NULL OR v.vendedor_id = :vendedor)
                         ORDER BY v.patente, lower(p.nombre), p.id""")
                 .param("vendedor", vendedorId).query(Fila.class).list().forEach(f -> {
-                    var v = vehiculos.computeIfAbsent(f.id(), id -> new StockVehiculo(id, f.patente(), f.vendedor(), new ArrayList<>()));
+                    var v = vehiculos.computeIfAbsent(f.id(), id -> new StockVehiculo(id, f.patente(),
+                            f.descripcion(), f.vendedor(), new ArrayList<>()));
                     if (f.productoId() != null) {
                         v.items().add(new StockRespuesta(f.productoId(), f.producto(), f.cantidad()));
                     }

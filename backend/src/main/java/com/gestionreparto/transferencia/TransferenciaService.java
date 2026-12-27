@@ -176,6 +176,16 @@ public class TransferenciaService {
                 .query(TransferenciaRespuesta.class).list(), POR_PAGINA);
     }
 
+    /** Las que esperan respuesta, donde participa el vendedor o todas. */
+    @Transactional(readOnly = true)
+    public List<TransferenciaRespuesta> pendientesDe(Long vendedorId) {
+        return jdbc.sql(CONSULTA + """
+                        WHERE t.estado = 'PENDIENTE'
+                          AND (CAST(:vendedor AS BIGINT) IS NULL OR t.de_id = :vendedor OR t.a_id = :vendedor)
+                        ORDER BY t.id DESC LIMIT :limite""")
+                .param("vendedor", vendedorId).param("limite", POR_PAGINA).query(TransferenciaRespuesta.class).list();
+    }
+
     /** Lo que espera respuesta del vendedor, o lo que ningún administrador vio todavía. */
     @Transactional(readOnly = true)
     public Avisos avisos(UsuarioActual actual) {

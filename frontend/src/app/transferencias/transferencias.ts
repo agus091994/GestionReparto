@@ -73,7 +73,7 @@ const ESTADOS: Record<EstadoTransferencia, string> = {
     :host { display: grid; gap: 1.25rem; }
     li { display: grid; gap: .15rem; padding: .9rem 1rem; overflow-wrap: anywhere; }
     .titulo { display: flex; justify-content: space-between; gap: 1rem; }
-    .recibida { background: #fdf0d8; }
+    .recibida { background: var(--amarillo-suave); }
     .acciones { margin-top: .5rem; }
     a { color: var(--primario); }
   `,
