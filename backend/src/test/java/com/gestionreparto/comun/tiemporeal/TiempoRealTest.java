@@ -1,6 +1,8 @@
 package com.gestionreparto.comun.tiemporeal;
 
 import com.gestionreparto.PruebaIntegracion;
+import com.gestionreparto.cliente.Cliente;
+import com.gestionreparto.cliente.ClienteRepository;
 import com.gestionreparto.producto.Producto;
 import com.gestionreparto.producto.ProductoRepository;
 import com.gestionreparto.vehiculo.Vehiculo;
@@ -33,6 +35,7 @@ class TiempoRealTest extends PruebaIntegracion {
     @Value("${local.server.port}") int puerto;
     @Autowired VehiculoRepository vehiculos;
     @Autowired ProductoRepository productos;
+    @Autowired ClienteRepository clientes;
 
     /** Registra mensajes recibidos y el corte de la conexión. */
     private static class Oyente extends StompSessionHandlerAdapter {
@@ -82,8 +85,30 @@ class TiempoRealTest extends PruebaIntegracion {
     }
 
     @Test
+    void elAdminRecibeLaAlertaDeUnaVentaFueraDeStock() throws Exception {
+        vehiculos.save(new Vehiculo("AB123CD", null, vendedor));
+        var soda = productos.save(new Producto("Soda", null, BigDecimal.TEN));
+        var cliente = new Cliente(vendedor);
+        cliente.actualizar("Kiosco", "5491155551234", "Calle 1", null, null, null);
+        clientes.save(cliente);
+        var oyente = new Oyente();
+        conectar(token(admin), oyente).subscribe("/topic/admin/alertas", oyente);
+        var t = token(vendedor);
+        String mensaje = null;
+        for (int i = 0; i < 10 && mensaje == null; i++) {
+            mvc.perform(con(t, post("/api/ventas"), """
+                    {"clienteId":%d,"items":[{"productoId":%d,"cantidad":2}],
+                     "cobro":{"total":20,"incluirDeuda":false,"pagado":0,"confirmarSinStock":true}}"""
+                    .formatted(cliente.getId(), soda.getId())).header("Idempotency-Key", UUID.randomUUID()))
+                    .andExpect(status().isCreated());
+            mensaje = oyente.mensajes.poll(1, TimeUnit.SECONDS);
+        }
+        assertThat(mensaje).contains("\"vendedor\":\"Beto\"", "\"producto\":\"Soda\"", "\"cantidad\":2");
+    }
+
+    @Test
     void elVendedorNoPuedeEscucharCanalesDelAdmin() throws Exception {
-        for (var destino : new String[]{"/topic/admin/stock", "/topic/**", "/topic/admin", "/queue/x"}) {
+        for (var destino : new String[]{"/topic/admin/stock", "/topic/admin/alertas", "/topic/**", "/topic/admin", "/queue/x"}) {
             var oyente = new Oyente();
             conectar(token(vendedor), oyente).subscribe(destino, oyente);
             oyente.cortada.get(5, TimeUnit.SECONDS);

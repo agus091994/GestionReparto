@@ -80,7 +80,7 @@ export interface MiStock {
   items: StockProducto[];
 }
 
-export type TipoMovimiento = 'CARGA' | 'DESCARGA' | 'VENTA' | 'DEVOLUCION' | 'AJUSTE';
+export type TipoMovimiento = 'CARGA' | 'DESCARGA' | 'VENTA' | 'DEVOLUCION' | 'AJUSTE' | 'ANULACION';
 
 export interface MovimientoStock {
   id: number;
@@ -92,6 +92,55 @@ export interface MovimientoStock {
   usuario: string;
   motivo: string | null;
   fecha: string;
+  ventaId: number | null;
+}
+
+export type CausaAlerta = 'CARGA_MAL_REGISTRADA' | 'VENTA_MAL_CARGADA' | 'DEVOLUCION_SIN_REGISTRAR' | 'OTRA';
+
+export const CAUSAS: Record<CausaAlerta, string> = {
+  CARGA_MAL_REGISTRADA: 'Carga mal registrada',
+  VENTA_MAL_CARGADA: 'Venta mal cargada',
+  DEVOLUCION_SIN_REGISTRAR: 'Devolución sin registrar',
+  OTRA: 'Otra',
+};
+
+export interface Alerta {
+  id: number;
+  fecha: string;
+  ventaId: number;
+  clienteId: number;
+  cliente: string;
+  vendedor: string;
+  vehiculoId: number;
+  vehiculo: string;
+  productoId: number;
+  producto: string;
+  stockPrevio: number;
+  cantidad: number;
+  /** Lo que figuraba menos lo vendido. */
+  diferencia: number;
+  motivo: string | null;
+  stockActual: number;
+  causa: CausaAlerta | null;
+  nota: string | null;
+  resueltaEn: string | null;
+  resueltaPor: string | null;
+  ajuste: number | null;
+}
+
+/** Aviso en vivo. Sin nuevas, solo cambió la cantidad de pendientes. */
+export interface AlertasCambio {
+  nuevas: { id: number; vendedor: string; producto: string; stock: number; cantidad: number }[];
+}
+
+export interface Diferencia {
+  vendedorId: number;
+  vendedor: string;
+  productoId: number;
+  producto: string;
+  alertas: number;
+  pendientes: number;
+  unidades: number;
 }
 
 export interface Linea {

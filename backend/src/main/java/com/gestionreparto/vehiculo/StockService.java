@@ -26,6 +26,19 @@ public class StockService {
     public record StockCambio(Long vehiculoId) {
     }
 
+    /** Qué provocó el movimiento, para poder rastrearlo. */
+    public record Origen(Long ventaId, Long alertaId) {
+        static final Origen MANUAL = new Origen(null, null);
+
+        public static Origen venta(Long id) {
+            return new Origen(id, null);
+        }
+
+        public static Origen alerta(Long id) {
+            return new Origen(null, id);
+        }
+    }
+
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher eventos;
     private final SimpMessagingTemplate mensajes;
@@ -43,12 +56,12 @@ public class StockService {
     @Transactional(propagation = Propagation.MANDATORY)
     public Map<Long, Integer> mover(Long vehiculoId, TipoMovimiento tipo, SortedMap<Long, Integer> cantidades,
                                     Long usuarioId, String motivo) {
-        return mover(vehiculoId, tipo, cantidades, usuarioId, motivo, null);
+        return mover(vehiculoId, tipo, cantidades, usuarioId, motivo, Origen.MANUAL);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public Map<Long, Integer> mover(Long vehiculoId, TipoMovimiento tipo, SortedMap<Long, Integer> cantidades,
-                                    Long usuarioId, String motivo, Long ventaId) {
+                                    Long usuarioId, String motivo, Origen origen) {
         var resultantes = new TreeMap<Long, Integer>();
         cantidades.forEach((productoId, cantidad) -> {
             int resultante = jdbc.sql("""
@@ -59,11 +72,14 @@ public class StockService {
                     .params(vehiculoId, productoId, cantidad).query(Integer.class).single();
             jdbc.sql("""
                             INSERT INTO movimiento_stock
-                                (vehiculo_id, producto_id, tipo, cantidad, stock_resultante, usuario_id, motivo, venta_id)
-                            VALUES (:vehiculo, :producto, :tipo, :cantidad, :resultante, :usuario, :motivo, :venta)""")
+                                (vehiculo_id, producto_id, tipo, cantidad, stock_resultante, usuario_id, motivo, venta_id,
+                                 alerta_id)
+                            VALUES (:vehiculo, :producto, :tipo, :cantidad, :resultante, :usuario, :motivo, :venta,
+                                    :alerta)""")
                     .param("vehiculo", vehiculoId).param("producto", productoId).param("tipo", tipo.name())
                     .param("cantidad", cantidad).param("resultante", resultante).param("usuario", usuarioId)
-                    .param("motivo", Texto.oNulo(motivo)).param("venta", ventaId).update();
+                    .param("motivo", Texto.oNulo(motivo)).param("venta", origen.ventaId())
+                    .param("alerta", origen.alertaId()).update();
             resultantes.put(productoId, resultante);
         });
         eventos.publishEvent(new StockCambio(vehiculoId));
@@ -101,7 +117,7 @@ public class StockService {
                 .query((rs, i) -> new MovimientoRespuesta(rs.getLong("id"), TipoMovimiento.valueOf(rs.getString("tipo")),
                         rs.getLong("producto_id"), rs.getString("producto"), rs.getInt("cantidad"),
                         rs.getInt("stock_resultante"), rs.getString("usuario"), rs.getString("motivo"),
-                        rs.getObject("fecha", Timestamp.class).toInstant()))
+                        rs.getObject("fecha", Timestamp.class).toInstant(), rs.getObject("venta_id", Long.class)))
                 .list();
         return Pagina.recortar(filas, POR_PAGINA);
     }

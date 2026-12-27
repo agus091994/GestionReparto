@@ -37,6 +37,7 @@ public final class VehiculoDtos {
     }
 
     public record MovimientoRespuesta(Long id, TipoMovimiento tipo, Long productoId, String producto, int cantidad,
-                                      int stockResultante, String usuario, String motivo, Instant fecha) {
+                                      int stockResultante, String usuario, String motivo, Instant fecha,
+                                      Long ventaId) {
     }
 }

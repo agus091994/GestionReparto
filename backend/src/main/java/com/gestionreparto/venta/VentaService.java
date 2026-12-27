@@ -1,5 +1,6 @@
 package com.gestionreparto.venta;
 
+import com.gestionreparto.alerta.AlertaService;
 import com.gestionreparto.cliente.ClienteService;
 import com.gestionreparto.comun.Fechas;
 import com.gestionreparto.comun.Pagina;
@@ -12,6 +13,7 @@ import com.gestionreparto.cuenta.CuentaService;
 import com.gestionreparto.producto.Producto;
 import com.gestionreparto.producto.ProductoRepository;
 import com.gestionreparto.vehiculo.StockService;
+import com.gestionreparto.vehiculo.StockService.Origen;
 import com.gestionreparto.vehiculo.TipoMovimiento;
 import com.gestionreparto.vehiculo.Vehiculo;
 import com.gestionreparto.vehiculo.VehiculoRepository;
@@ -37,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Venta, stock, pago y deuda van en una misma transacción. Los bloqueos se toman siempre en el mismo orden:
- * venta, pedido, cliente, vehículo y stock.
+ * venta, alertas, pedido, cliente, vehículo y stock.
  */
 @Service
 @Transactional
@@ -51,18 +53,20 @@ public class VentaService {
     private final VehiculoRepository vehiculos;
     private final StockService stock;
     private final CuentaService cuenta;
+    private final AlertaService alertas;
     private final Idempotencia idempotencia;
     private final Fechas fechas;
 
     public VentaService(JdbcClient jdbc, ClienteService clientes, ProductoRepository productos,
                         VehiculoRepository vehiculos, StockService stock, CuentaService cuenta,
-                        Idempotencia idempotencia, Fechas fechas) {
+                        AlertaService alertas, Idempotencia idempotencia, Fechas fechas) {
         this.jdbc = jdbc;
         this.clientes = clientes;
         this.productos = productos;
         this.vehiculos = vehiculos;
         this.stock = stock;
         this.cuenta = cuenta;
+        this.alertas = alertas;
         this.idempotencia = idempotencia;
         this.fechas = fechas;
     }
@@ -135,7 +139,7 @@ public class VentaService {
     private void descontarStock(Long ventaId, Long vehiculoId, List<Linea> lineas, Cobro cobro, UsuarioActual actual) {
         var salidas = new TreeMap<Long, Integer>();
         lineas.forEach(l -> salidas.put(l.productoId(), -l.cantidad()));
-        var resultantes = stock.mover(vehiculoId, TipoMovimiento.VENTA, salidas, actual.id(), null, ventaId);
+        var resultantes = stock.mover(vehiculoId, TipoMovimiento.VENTA, salidas, actual.id(), null, Origen.venta(ventaId));
 
         var faltantes = new ArrayList<Faltante>();
         for (var l : lineas) {
@@ -158,6 +162,7 @@ public class VentaService {
         }
         jdbc.sql("UPDATE venta SET fuera_de_stock = TRUE, motivo_sin_stock = ? WHERE id = ?")
                 .params(Texto.oNulo(cobro.motivoSinStock()), ventaId).update();
+        alertas.generar(ventaId);
     }
 
     /** Deshace la venta completa: devuelve el stock, saca la deuda y el pago, y deja el pedido pendiente otra vez. */
@@ -171,6 +176,7 @@ public class VentaService {
         if (venta.anulada()) {
             throw NegocioException.conflicto("La venta ya está anulada");
         }
+        alertas.cerrarPorAnulacion(id, admin.id());
         if (venta.pedidoId() != null) {
             jdbc.sql("UPDATE pedido SET estado = 'PENDIENTE', entregado_por = NULL WHERE id = ?")
                     .param(venta.pedidoId()).update();
@@ -181,7 +187,7 @@ public class VentaService {
         }
         var entradas = items(id).stream()
                 .collect(Collectors.toMap(Linea::productoId, Linea::cantidad, Integer::sum, TreeMap::new));
-        stock.mover(venta.vehiculoId(), TipoMovimiento.ANULACION, entradas, admin.id(), motivo, id);
+        stock.mover(venta.vehiculoId(), TipoMovimiento.ANULACION, entradas, admin.id(), motivo, Origen.venta(id));
         cuenta.mover(venta.clienteId(), TipoCuenta.ANULACION_VENTA, venta.total().negate(), id, null, admin.id());
         cuenta.anularPagoDeVenta(id, motivo, admin.id());
         jdbc.sql("UPDATE venta SET anulada_en = now(), anulada_por = ?, motivo_anulacion = ? WHERE id = ?")

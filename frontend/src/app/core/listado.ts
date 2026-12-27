@@ -37,7 +37,12 @@ export class Listado<T extends { id: number }> {
     this.pedido = this.http.get<Pagina<T>>(this.url(), { params: { ...this.filtros, pagina } }).subscribe({
       next: (r) => {
         this.pagina = pagina;
-        this.items.update((previos) => (pagina ? [...previos, ...r.items] : r.items));
+        this.items.update((previos) => {
+          if (!pagina) return r.items;
+          // Si entró uno nuevo, la página siguiente repite alguno ya mostrado
+          const vistos = new Set(previos.map((i) => i.id));
+          return [...previos, ...r.items.filter((i) => !vistos.has(i.id))];
+        });
         this.hayMas.set(r.hayMas);
         this.error.set('');
         this.cargando.set(false);

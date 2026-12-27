@@ -104,6 +104,24 @@ export const routes: Routes = [
         loadComponent: () => import('./vehiculos/vehiculo-ficha').then((m) => m.VehiculoFicha),
       },
       {
+        path: 'alertas',
+        title: 'Alertas de stock',
+        canActivate: [conRol('ADMIN')],
+        loadComponent: () => import('./alertas/alertas').then((m) => m.Alertas),
+      },
+      {
+        path: 'alertas/reporte',
+        title: 'Diferencias de stock',
+        canActivate: [conRol('ADMIN')],
+        loadComponent: () => import('./alertas/reporte').then((m) => m.Reporte),
+      },
+      {
+        path: 'alertas/:id',
+        title: 'Alerta de stock',
+        canActivate: [conRol('ADMIN')],
+        loadComponent: () => import('./alertas/alerta-ficha').then((m) => m.AlertaFicha),
+      },
+      {
         path: 'usuarios',
         title: 'Usuarios',
         canActivate: [conRol('ADMIN')],

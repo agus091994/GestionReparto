@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, effect, inject, output, signal } from '@angular/core';
+import { Component, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { hoy } from '../core/fechas';
@@ -7,7 +7,7 @@ import { Filtros } from '../core/listado';
 import { Vendedor } from '../core/modelos';
 import { Sesion } from '../core/sesion';
 
-/** Período (hoy, al abrir) y vendedor, este último solo para el admin. */
+/** Período (hoy, si no se indica otro inicio) y vendedor, este último solo para el admin. */
 @Component({
   selector: 'app-filtro-periodo',
   imports: [FormsModule],
@@ -32,10 +32,11 @@ import { Sesion } from '../core/sesion';
   `,
 })
 export class FiltroPeriodo {
+  readonly inicio = input(hoy());
   readonly cambio = output<Filtros>();
 
   protected readonly sesion = inject(Sesion);
-  protected readonly desde = signal(hoy());
+  protected readonly desde = linkedSignal(() => this.inicio());
   protected readonly hasta = signal(hoy());
   protected readonly vendedor = signal('');
   protected readonly vendedores = signal<Vendedor[]>([]);
