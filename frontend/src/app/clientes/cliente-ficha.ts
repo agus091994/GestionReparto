@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { MapaPunto } from '../compartido/mapa-punto';
@@ -7,10 +7,12 @@ import { Saldo } from '../compartido/saldo';
 import { mensajeError } from '../core/errores';
 import { Cliente } from '../core/modelos';
 import { Sesion } from '../core/sesion';
+import { HistorialCliente } from '../cuenta/historial-cliente';
+import { PagoDialogo } from '../cuenta/pago-dialogo';
 
 @Component({
   selector: 'app-cliente-ficha',
-  imports: [RouterLink, Saldo, MapaPunto],
+  imports: [RouterLink, Saldo, MapaPunto, HistorialCliente, PagoDialogo],
   template: `
     @if (error()) {
       <p class="aviso-error" role="alert">{{ error() }}</p>
@@ -20,7 +22,12 @@ import { Sesion } from '../core/sesion';
         <h1>{{ c.nombre }}</h1>
         <div class="acciones">
           @if (c.activo) {
-            <a class="boton" [routerLink]="['/clientes', c.id, 'editar']">Editar</a>
+            @if (!sesion.esAdmin()) {
+              <a class="boton" routerLink="/ventas/nueva" [queryParams]="{ cliente: c.id }">Nueva venta</a>
+            }
+            <a class="boton secundario" routerLink="/pedidos/nuevo" [queryParams]="{ cliente: c.id }">Nuevo pedido</a>
+            <button type="button" class="boton secundario" (click)="pago().abrir()">Registrar pago</button>
+            <a class="boton secundario" [routerLink]="['/clientes', c.id, 'editar']">Editar</a>
             <button type="button" class="boton secundario" (click)="darDeBaja(c)">Dar de baja</button>
           } @else {
             <button type="button" class="boton" (click)="reactivar(c)">Reactivar</button>
@@ -51,6 +58,8 @@ import { Sesion } from '../core/sesion';
           Abrir en Google Maps
         </a>
       }
+      <app-historial-cliente [clienteId]="c.id" />
+      <app-pago-dialogo [cliente]="c" (registrado)="alPagar()" />
     } @else if (!error()) {
       <p class="suave">Cargando…</p>
     }
@@ -71,6 +80,8 @@ export class ClienteFicha implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   protected readonly sesion = inject(Sesion);
+  protected readonly pago = viewChild.required(PagoDialogo);
+  private readonly historial = viewChild(HistorialCliente);
   protected readonly cliente = signal<Cliente | null>(null);
   protected readonly error = signal('');
   protected readonly punto = computed(() => {
@@ -79,6 +90,15 @@ export class ClienteFicha implements OnInit {
   });
 
   ngOnInit(): void {
+    this.cargar();
+  }
+
+  protected alPagar(): void {
+    this.cargar();
+    this.historial()?.recargar();
+  }
+
+  private cargar(): void {
     this.http.get<Cliente>(`/api/clientes/${this.id()}`).subscribe({
       next: (c) => this.cliente.set(c),
       error: (e) => this.error.set(mensajeError(e)),

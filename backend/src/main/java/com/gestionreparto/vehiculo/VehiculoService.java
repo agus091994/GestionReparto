@@ -124,8 +124,8 @@ public class VehiculoService {
     }
 
     private TreeMap<Long, Integer> validar(RegistrarMovimiento datos) {
-        if (datos.tipo() == TipoMovimiento.VENTA) {
-            throw NegocioException.invalido("Las ventas se registran desde Ventas");
+        if (datos.tipo() == TipoMovimiento.VENTA || datos.tipo() == TipoMovimiento.ANULACION) {
+            throw NegocioException.invalido("Las ventas y anulaciones se registran desde Ventas");
         }
         boolean ajuste = datos.tipo() == TipoMovimiento.AJUSTE;
         if (ajuste && Texto.oNulo(datos.motivo()) == null) {

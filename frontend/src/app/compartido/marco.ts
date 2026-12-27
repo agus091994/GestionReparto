@@ -10,7 +10,10 @@ import { Sesion } from '../core/sesion';
   template: `
     <header>
       <strong>Reparto</strong>
-      <nav aria-label="Principal">
+      <button type="button" class="menu" aria-controls="menu" [attr.aria-expanded]="abierto()" (click)="abierto.set(!abierto())">
+        {{ abierto() ? 'Cerrar' : 'Menú' }}
+      </button>
+      <nav id="menu" aria-label="Principal" [class.abierto]="abierto()" (click)="abierto.set(false)">
         @for (e of enlaces(); track e.ruta) {
           <a
             [routerLink]="e.ruta"
@@ -21,7 +24,7 @@ import { Sesion } from '../core/sesion';
           >
         }
       </nav>
-      <button type="button" (click)="salir()">Salir</button>
+      <button type="button" class="salir" (click)="salir()">Salir</button>
     </header>
     @if (error()) {
       <p class="aviso-error" role="alert">{{ error() }}</p>
@@ -41,11 +44,6 @@ import { Sesion } from '../core/sesion';
       color: #fff;
     }
     nav { display: flex; flex: 1; gap: .25rem; overflow-x: auto; white-space: nowrap; }
-    @media (max-width: 40rem) {
-      header { flex-wrap: wrap; justify-content: space-between; gap: 0; padding: 0 .25rem; }
-      strong { padding-left: .75rem; }
-      nav { order: 3; flex: 1 0 100%; }
-    }
     a, button {
       display: inline-flex;
       align-items: center;
@@ -59,6 +57,15 @@ import { Sesion } from '../core/sesion';
       cursor: pointer;
     }
     a.activo { font-weight: 700; box-shadow: inset 0 -3px #e8a33d; }
+    .menu { display: none; }
+    @media (max-width: 62rem) {
+      header { flex-wrap: wrap; gap: 0; padding: 0 .25rem; }
+      strong { padding-left: .75rem; }
+      .menu { display: inline-flex; margin-left: auto; }
+      nav { display: none; order: 3; flex: 1 0 100%; flex-direction: column; padding-bottom: .5rem; }
+      nav.abierto { display: flex; }
+      a.activo { box-shadow: inset 3px 0 #e8a33d; }
+    }
     main { width: min(100%, 60rem); margin: auto; padding: 1.25rem 1rem 3rem; }
   `,
 })
@@ -67,9 +74,14 @@ export class Marco {
   private readonly router = inject(Router);
 
   protected readonly error = signal('');
+  protected readonly abierto = signal(false);
   protected readonly enlaces = computed(() => [
     { ruta: '/', texto: 'Inicio' },
     { ruta: '/clientes', texto: this.sesion.esAdmin() ? 'Clientes' : 'Mis clientes' },
+    { ruta: '/pedidos', texto: 'Pedidos' },
+    { ruta: '/ventas', texto: 'Ventas' },
+    { ruta: '/cobros', texto: 'Cobros' },
+    { ruta: '/deudores', texto: 'Deudores' },
     { ruta: '/productos', texto: 'Productos' },
     ...(this.sesion.esAdmin() 
       ? [

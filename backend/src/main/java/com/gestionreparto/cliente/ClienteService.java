@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -62,6 +63,9 @@ public class ClienteService {
         if (cliente.getSaldo().signum() != 0) {
             throw NegocioException.conflicto("No se puede dar de baja: el cliente tiene saldo pendiente");
         }
+        if (clientes.tienePedidosPendientes(id)) {
+            throw NegocioException.conflicto("No se puede dar de baja: el cliente tiene pedidos pendientes");
+        }
         cliente.setActivo(false);
     }
 
@@ -76,6 +80,15 @@ public class ClienteService {
         return clientes.buscarConVendedor(id)
                 .filter(c -> actual.esAdmin() || (c.isActivo() && c.getVendedor().getId().equals(actual.id())))
                 .orElseThrow(() -> NegocioException.noEncontrado("El cliente no existe"));
+    }
+
+    /** Bloquea al cliente para operar con su saldo o sus pedidos. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Cliente bloquearParaOperar(Long id, UsuarioActual actual) {
+        clientes.bloquear(id);
+        var cliente = buscarVisible(id, actual);
+        exigirActivo(cliente);
+        return cliente;
     }
 
     private static void exigirActivo(Cliente cliente) {

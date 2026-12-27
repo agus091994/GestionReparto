@@ -26,7 +26,9 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(NegocioException.class)
     ProblemDetail negocio(NegocioException e) {
-        return ProblemDetail.forStatusAndDetail(e.getEstado(), e.getMessage());
+        var problema = ProblemDetail.forStatusAndDetail(e.getEstado(), e.getMessage());
+        e.getDatos().forEach(problema::setProperty);
+        return problema;
     }
 
     @ExceptionHandler(AccessDeniedException.class)

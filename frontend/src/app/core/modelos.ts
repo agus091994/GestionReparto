@@ -93,3 +93,105 @@ export interface MovimientoStock {
   motivo: string | null;
   fecha: string;
 }
+
+export interface Linea {
+  productoId: number;
+  producto: string;
+  cantidad: number;
+  precio: number;
+}
+
+export type EstadoPedido = 'PENDIENTE' | 'ENTREGADO' | 'CANCELADO';
+
+export interface PedidoResumen {
+  id: number;
+  creadoEn: string;
+  /** Día sin hora, AAAA-MM-DD. */
+  fechaEntrega: string;
+  estado: EstadoPedido;
+  total: number;
+  clienteId: number;
+  cliente: string;
+  direccion: string;
+  telefono: string;
+  creadoPor: string;
+  entregadoPor: string | null;
+  ventaId: number | null;
+}
+
+export interface Pedido extends PedidoResumen {
+  items: Linea[];
+}
+
+export interface VentaResumen {
+  id: number;
+  fecha: string;
+  clienteId: number;
+  cliente: string;
+  vendedor: string;
+  total: number;
+  pagado: number;
+  fueraDeStock: boolean;
+  anuladaEn: string | null;
+}
+
+export interface Boleta extends VentaResumen {
+  telefono: string;
+  vehiculo: string;
+  pedidoId: number | null;
+  saldoAnterior: number;
+  incluyeDeuda: boolean;
+  totalACobrar: number;
+  saldoPosterior: number;
+  motivoSinStock: string | null;
+  latitud: number | null;
+  longitud: number | null;
+  anuladaPor: string | null;
+  motivoAnulacion: string | null;
+  items: Linea[];
+}
+
+export interface Faltante {
+  productoId: number;
+  producto: string;
+  stock: number;
+  cantidad: number;
+}
+
+export interface Pago {
+  id: number;
+  fecha: string;
+  clienteId: number;
+  cliente: string;
+  vendedor: string;
+  ventaId: number | null;
+  importe: number;
+  anuladoEn: string | null;
+  motivoAnulacion: string | null;
+}
+
+export interface MovimientoCuenta {
+  id: number;
+  fecha: string;
+  tipo: 'VENTA' | 'PAGO' | 'ANULACION_VENTA' | 'ANULACION_PAGO';
+  importe: number;
+  saldoResultante: number;
+  ventaId: number | null;
+  pagoId: number | null;
+  usuario: string;
+}
+
+export interface Historial {
+  tipo: 'PEDIDO' | 'VENTA' | 'PAGO';
+  id: number;
+  fecha: string;
+  importe: number;
+  pagado: number | null;
+  vendedor: string;
+  estado: EstadoPedido | 'ANULADO' | null;
+}
+
+export interface Deudores {
+  total: number;
+  clientes: { id: number; nombre: string; telefono: string; vendedor: string; saldo: number }[];
+}

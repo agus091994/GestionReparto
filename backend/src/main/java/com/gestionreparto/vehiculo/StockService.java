@@ -43,6 +43,12 @@ public class StockService {
     @Transactional(propagation = Propagation.MANDATORY)
     public Map<Long, Integer> mover(Long vehiculoId, TipoMovimiento tipo, SortedMap<Long, Integer> cantidades,
                                     Long usuarioId, String motivo) {
+        return mover(vehiculoId, tipo, cantidades, usuarioId, motivo, null);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Map<Long, Integer> mover(Long vehiculoId, TipoMovimiento tipo, SortedMap<Long, Integer> cantidades,
+                                    Long usuarioId, String motivo, Long ventaId) {
         var resultantes = new TreeMap<Long, Integer>();
         cantidades.forEach((productoId, cantidad) -> {
             int resultante = jdbc.sql("""
@@ -53,11 +59,11 @@ public class StockService {
                     .params(vehiculoId, productoId, cantidad).query(Integer.class).single();
             jdbc.sql("""
                             INSERT INTO movimiento_stock
-                                (vehiculo_id, producto_id, tipo, cantidad, stock_resultante, usuario_id, motivo)
-                            VALUES (:vehiculo, :producto, :tipo, :cantidad, :resultante, :usuario, :motivo)""")
+                                (vehiculo_id, producto_id, tipo, cantidad, stock_resultante, usuario_id, motivo, venta_id)
+                            VALUES (:vehiculo, :producto, :tipo, :cantidad, :resultante, :usuario, :motivo, :venta)""")
                     .param("vehiculo", vehiculoId).param("producto", productoId).param("tipo", tipo.name())
                     .param("cantidad", cantidad).param("resultante", resultante).param("usuario", usuarioId)
-                    .param("motivo", Texto.oNulo(motivo)).update();
+                    .param("motivo", Texto.oNulo(motivo)).param("venta", ventaId).update();
             resultantes.put(productoId, resultante);
         });
         eventos.publishEvent(new StockCambio(vehiculoId));
@@ -97,8 +103,7 @@ public class StockService {
                         rs.getInt("stock_resultante"), rs.getString("usuario"), rs.getString("motivo"),
                         rs.getObject("fecha", Timestamp.class).toInstant()))
                 .list();
-        boolean hayMas = filas.size() > POR_PAGINA;
-        return new Pagina<>(hayMas ? filas.subList(0, POR_PAGINA) : filas, hayMas);
+        return Pagina.recortar(filas, POR_PAGINA);
     }
 
     void exigirVacio(Long vehiculoId) {

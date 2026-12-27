@@ -41,6 +41,52 @@ export const routes: Routes = [
         loadComponent: () => import('./clientes/cliente-form').then((m) => m.ClienteForm),
       },
       {
+        path: 'pedidos',
+        title: 'Pedidos',
+        loadComponent: () => import('./pedidos/pedidos').then((m) => m.Pedidos),
+      },
+      {
+        path: 'pedidos/nuevo',
+        title: 'Nuevo pedido',
+        loadComponent: () => import('./pedidos/pedido-form').then((m) => m.PedidoForm),
+      },
+      {
+        path: 'pedidos/:id',
+        title: 'Pedido',
+        loadComponent: () => import('./pedidos/pedido-ficha').then((m) => m.PedidoFicha),
+      },
+      {
+        path: 'pedidos/:id/editar',
+        title: 'Editar pedido',
+        loadComponent: () => import('./pedidos/pedido-form').then((m) => m.PedidoForm),
+      },
+      {
+        path: 'ventas',
+        title: 'Ventas',
+        loadComponent: () => import('./ventas/ventas').then((m) => m.Ventas),
+      },
+      {
+        path: 'ventas/nueva',
+        title: 'Nueva venta',
+        canActivate: [conRol('VENDEDOR')],
+        loadComponent: () => import('./ventas/venta-form').then((m) => m.VentaForm),
+      },
+      {
+        path: 'ventas/:id',
+        title: 'Boleta',
+        loadComponent: () => import('./ventas/venta-ficha').then((m) => m.VentaFicha),
+      },
+      {
+        path: 'cobros',
+        title: 'Cobros',
+        loadComponent: () => import('./cuenta/cobros').then((m) => m.Cobros),
+      },
+      {
+        path: 'deudores',
+        title: 'Deudores',
+        loadComponent: () => import('./cuenta/deudores').then((m) => m.Deudores),
+      },
+      {
         path: 'productos',
         title: 'Productos',
         loadComponent: () => import('./productos/productos').then((m) => m.Productos),

@@ -17,6 +17,10 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
     @Query("select v from Vehiculo v where v.id = :id")
     Optional<Vehiculo> retener(Long id);
 
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select v from Vehiculo v where v.vendedor.id = :vendedorId")
+    Optional<Vehiculo> retenerDeVendedor(Long vendedorId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from Vehiculo v where v.id = :id")
     Optional<Vehiculo> bloquear(Long id);
