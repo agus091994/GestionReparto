@@ -232,7 +232,7 @@ export class VentaForm implements OnInit {
 
   private terminar(ventaId: number): void {
     this.borradores.borrar(this.nombreBorrador);
-    void this.router.navigate(['/ventas', ventaId], { replaceUrl: true });
+    void this.router.navigate(['/ventas', ventaId], { replaceUrl: true, state: { compartir: true } });
   }
 
   private restaurar(b: Borrador): void {

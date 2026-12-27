@@ -112,7 +112,7 @@ export class PedidoForm implements OnInit {
     ).subscribe({
       next: (p) => {
         if (!this.id()) this.borradores.borrar(this.nombreBorrador);
-        void this.router.navigate(['/pedidos', p.id], { replaceUrl: true });
+        void this.router.navigate(['/pedidos', p.id], { replaceUrl: true, state: { compartir: !this.id() } });
       },
       error: (e) => {
         if (!this.id()) this.borradores.borrarSiFueRechazada(this.nombreBorrador, e);

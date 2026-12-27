@@ -80,7 +80,7 @@ describe('VentaForm', () => {
     const segundo = red.expectOne('/api/ventas');
     expect(segundo.request.body.cobro.confirmarSinStock).toBe(true);
     segundo.flush({ id: 9 });
-    expect(navegar).toHaveBeenCalledWith(['/ventas', 9], { replaceUrl: true });
+    expect(navegar).toHaveBeenCalledWith(['/ventas', 9], { replaceUrl: true, state: { compartir: true } });
 
     c['faltantes'].set([{ productoId: 1, producto: 'Soda', stock: 5, cantidad: 10 }]);
     c['elegir']({ 1: 2 });

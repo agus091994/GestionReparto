@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @SpringBootTest
 @TestPropertySource(properties = {
         "app.jwt.secreto=secreto-solo-para-tests-0123456789-abcdef",
-        "app.sesion.cookie-segura=true", "app.admin.email=", "app.admin.password=",
+        "app.sesion.cookie-segura=true", "app.admin.email=", "app.admin.password=", "app.negocio.nombre=Distribuidora \u00d1and\u00fa",
         "app.archivos.carpeta=target/archivos-test"})
 @AutoConfigureMockMvc
 public abstract class PruebaIntegracion {

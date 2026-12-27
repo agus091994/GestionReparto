@@ -1,8 +1,9 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { CompartirDialogo, recienConfirmado } from '../comprobante/compartir-dialogo';
 import { Renglones } from '../compartido/renglones';
 import { Saldo } from '../compartido/saldo';
 import { mensajeError } from '../core/errores';
@@ -11,7 +12,7 @@ import { Sesion } from '../core/sesion';
 
 @Component({
   selector: 'app-venta-ficha',
-  imports: [CurrencyPipe, DatePipe, RouterLink, Renglones, Saldo],
+  imports: [CurrencyPipe, DatePipe, RouterLink, Renglones, Saldo, CompartirDialogo],
   template: `
     @if (error()) {
       <p class="aviso-error" role="alert">{{ error() }}</p>
@@ -22,8 +23,13 @@ import { Sesion } from '../core/sesion';
           <h1>Boleta {{ v.id }}</h1>
           <p class="suave">{{ v.fecha | date: 'dd/MM/yyyy HH:mm' }}</p>
         </div>
-        @if (sesion.esAdmin() && !v.anuladaEn) {
-          <button type="button" class="boton secundario" [disabled]="anulando()" (click)="anular(v)">Anular venta</button>
+        @if (!v.anuladaEn) {
+          <div class="acciones">
+            <button type="button" class="boton" (click)="compartir().abrir(v)">Compartir</button>
+            @if (sesion.esAdmin()) {
+              <button type="button" class="boton secundario" [disabled]="anulando()" (click)="anular(v)">Anular venta</button>
+            }
+          </div>
         }
       </div>
       @if (v.anuladaEn) {
@@ -58,6 +64,7 @@ import { Sesion } from '../core/sesion';
     } @else if (!error()) {
       <p class="suave">Cargando…</p>
     }
+    <app-compartir-dialogo />
   `,
   styles: `
     :host { display: grid; gap: 1rem; max-width: 40rem; }
@@ -73,6 +80,7 @@ export class VentaFicha implements OnInit {
 
   private readonly http = inject(HttpClient);
   protected readonly sesion = inject(Sesion);
+  protected readonly compartir = viewChild.required(CompartirDialogo);
   protected readonly venta = signal<Boleta | null>(null);
   protected readonly anulando = signal(false);
   protected readonly error = signal('');
@@ -80,7 +88,10 @@ export class VentaFicha implements OnInit {
 
   ngOnInit(): void {
     this.http.get<Boleta>(`/api/ventas/${this.id()}`).subscribe({
-      next: (v) => this.venta.set(v),
+      next: (v) => {
+        this.venta.set(v);
+        if (recienConfirmado()) this.compartir().abrir(v, true);
+      },
       error: (e) => this.error.set(mensajeError(e)),
     });
   }
